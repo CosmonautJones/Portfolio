@@ -5,7 +5,7 @@ export function CareerSummary() {
   const role = EXPERIENCE[0];
   return (
     <section id="experience" aria-labelledby="career-summary-title" className="container mx-auto scroll-mt-24 px-6 py-10 sm:py-12">
-      <div className="grid gap-6 border-y border-[var(--rule-strong)] py-8 md:grid-cols-[minmax(11rem,16rem)_1fr] md:gap-12">
+      <div className="grid gap-6 rounded-3xl bg-secondary/60 p-6 sm:p-8 md:grid-cols-[minmax(11rem,16rem)_1fr] md:gap-12">
         <div>
           <p className="label-mono">Production experience</p>
           <h2 id="career-summary-title" className="font-display mt-3 text-2xl font-bold tracking-tight">{role.organization}</h2>

@@ -57,7 +57,7 @@ export function Navbar({ isAdmin = false }: NavbarProps) {
           <span className="font-display text-[0.95rem] font-bold tracking-tight">{SITE_CONFIG.name}</span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-1 rounded-full bg-secondary/70 p-1 lg:flex">
           {NAV_LINKS.filter((link) => link.href !== "/").map((link) => {
             // Home is filtered out above (the logo links home), so a prefix match is safe.
             const isActive = pathname.startsWith(link.href);
@@ -67,18 +67,13 @@ export function Navbar({ isAdmin = false }: NavbarProps) {
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative text-sm font-medium transition-colors duration-200",
+                  "relative inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium transition-colors duration-200",
                   isActive
-                    ? "text-foreground"
+                    ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {link.label}
-                {isActive && (
-                  <div
-                    className="absolute -bottom-[22px] left-0 right-0 h-[2px] nav-underline"
-                  />
-                )}
               </Link>
             );
           })}
@@ -99,7 +94,7 @@ export function Navbar({ isAdmin = false }: NavbarProps) {
             <span className="sr-only">Toggle theme</span>
           </Button>
           <UserMenu isAdmin={isAdmin} />
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <MobileNav />
           </div>
         </div>

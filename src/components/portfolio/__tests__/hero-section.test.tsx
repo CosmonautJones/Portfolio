@@ -18,6 +18,16 @@ describe("HeroSection", () => {
     expect(lede.textContent).toMatch(/strongest production work is in COBOL and VB.NET/);
   });
 
+  it("renders the supplied portrait with responsive sizing and eager loading", () => {
+    render(<HeroSection />);
+    const portrait = screen.getByRole("img", { name: "Travis Jones seated in a plaid shirt" });
+    expect(portrait.getAttribute("src")).toContain("travis-jones.webp");
+    expect(portrait.getAttribute("srcset")).toBeTruthy();
+    expect(portrait.getAttribute("sizes")).toContain("(max-width: 767px)");
+    expect(portrait.getAttribute("loading")).not.toBe("lazy");
+    expect(portrait.closest("figure")?.querySelector("figcaption")?.textContent).toMatch(/Ypsilanti, Michigan/);
+  });
+
   it("offers the exact PDF and email directly, without an intermediate page", () => {
     render(<HeroSection />);
     const resume = screen.getByRole("link", { name: "Download resume PDF" });

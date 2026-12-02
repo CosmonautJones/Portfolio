@@ -24,7 +24,7 @@ export function Footer() {
   return (
     <footer className="mt-8 pb-10">
       <div className="container mx-auto px-6">
-        <div className="grid border border-[var(--rule-strong)] sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1.1fr_1.2fr]">
+        <div className="grid overflow-hidden rounded-t-3xl border border-border bg-card sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1.1fr_1.2fr]">
           <div className="flex items-center gap-3 border-b border-[var(--rule-strong)] p-4 sm:p-5 lg:border-b-0 lg:border-r">
             <BrandMark className="h-9 w-9" />
             <div>
@@ -51,7 +51,7 @@ export function Footer() {
           </Cell>
         </div>
 
-        <div className="flex flex-col gap-4 border-x border-b border-[var(--rule-strong)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex flex-col gap-4 rounded-b-3xl border-x border-b border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
               {NAV_LINKS.map(({ href, label }) => (

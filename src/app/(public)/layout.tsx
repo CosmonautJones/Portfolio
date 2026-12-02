@@ -15,7 +15,7 @@ export default async function PublicLayout({ children }: { children: React.React
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="public-site flex min-h-screen flex-col">
       <Navbar isAdmin={isAdmin} />
       <ScrollProgress />
       <main id="main-content" className="flex-1">{children}</main>

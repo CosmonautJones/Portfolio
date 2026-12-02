@@ -29,7 +29,7 @@ export function ContactBand() {
 
   return (
     <section aria-labelledby="contact-band" className="container mx-auto px-6 pb-24 pt-8">
-      <div className="rounded-lg border border-[var(--rule-strong)] bg-card p-6 sm:p-10">
+      <div className="rounded-3xl border border-border bg-card p-6 sm:p-10">
         <p className="label-mono flex items-center gap-2.5">
           <span className="signal-lamp" aria-hidden="true" />
           {SITE_CONFIG.availability}
@@ -48,14 +48,14 @@ export function ContactBand() {
             type="button"
             onClick={copyEmail}
             aria-label={copied ? "Email address copied" : "Copy email address"}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-sm text-muted-foreground transition-colors hover:border-[var(--rule-strong)] hover:text-foreground"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-sm text-muted-foreground transition-colors hover:border-[var(--rule-strong)] hover:text-foreground"
           >
             {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
             {copied ? "Copied" : "Copy"}
           </button>
           <Link
             href="/resume"
-            className="inline-flex h-9 items-center text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--signal)]"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--signal)]"
           >
             Read the resume
           </Link>
