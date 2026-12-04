@@ -8,6 +8,8 @@ export const CURSOR_BUDDY = {
   summary:
     "Hold Ctrl+Alt, ask out loud, and let go. Buddy looks at your screen, talks back, and points at or draws on the thing it is talking about.",
   platform: "Windows 10 and 11 desktop app",
+  /** The build the download button serves today (the newest published release). */
+  version: "0.7.0",
   releasesRepo: "https://github.com/CosmonautJones/cursor-buddy-releases",
   downloadUrl: "https://github.com/CosmonautJones/cursor-buddy-releases/releases/latest",
   pagePath: "/work/cursor-buddy",

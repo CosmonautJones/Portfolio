@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowDownToLine, Github, MousePointer2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { HudCorners } from "@/components/ui/hud-corners";
 import { CURSOR_BUDDY } from "@/lib/cursor-buddy";
 
 export const metadata: Metadata = {
@@ -32,29 +30,20 @@ export default function CursorBuddyPage() {
           <MousePointer2 className="size-6 text-phosphor" aria-hidden="true" />
           <span>{CURSOR_BUDDY.platform}</span>
         </div>
-        <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{CURSOR_BUDDY.title}</h1>
+        <h1 className="display-caps text-4xl sm:text-6xl">{CURSOR_BUDDY.title}</h1>
         <p className="mt-5 text-2xl font-medium tracking-tight">{CURSOR_BUDDY.tagline}</p>
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{CURSOR_BUDDY.summary}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild size="lg" className="min-h-11 rounded-full">
-            <a href={CURSOR_BUDDY.downloadUrl} target="_blank" rel="noopener noreferrer">
-              <ArrowDownToLine className="size-4" aria-hidden="true" /> Download for Windows
-            </a>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="min-h-11 rounded-full">
-            <a href={CURSOR_BUDDY.releasesRepo} target="_blank" rel="noopener noreferrer">
-              <Github className="size-4" aria-hidden="true" /> Releases on GitHub
-            </a>
-          </Button>
+          <a href={CURSOR_BUDDY.downloadUrl} target="_blank" rel="noopener noreferrer" className="btn-plate"><ArrowDownToLine className="size-4" aria-hidden="true" /> Download for Windows</a>
+          <a href={CURSOR_BUDDY.releasesRepo} target="_blank" rel="noopener noreferrer" className="btn-outline"><Github className="size-4" aria-hidden="true" /> Releases on GitHub</a>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           Free · Installs per user, no admin rights · Updates itself
         </p>
       </header>
 
-      <figure className="hud-frame mt-14">
-        <HudCorners />
-        <div className="phosphor-edge overflow-hidden rounded-[1.75rem] bg-[#f0f4f7]">
+      <figure className="mt-14">
+        <div data-accent="blue" className="panel overflow-hidden bg-[#f0f4f7]">
           <Image
             src={CURSOR_BUDDY.image.src}
             alt={CURSOR_BUDDY.image.alt}
@@ -87,7 +76,7 @@ export default function CursorBuddyPage() {
         <div className="mt-8 grid gap-6 md:grid-cols-[1.6fr_1fr]">
           {CURSOR_BUDDY.gallery.map((shot, index) => (
             <figure key={shot.src} className={index === 2 ? "md:col-span-2 md:mx-auto md:max-w-3xl" : undefined}>
-              <div className="overflow-hidden rounded-2xl border border-border bg-muted">
+              <div className="overflow-hidden border border-border bg-muted">
                 <Image
                   src={shot.src}
                   alt={shot.alt}
@@ -103,7 +92,7 @@ export default function CursorBuddyPage() {
         </div>
       </section>
 
-      <section aria-labelledby="control-title" className="mt-16 rounded-2xl border border-border/60 bg-secondary/20 p-6 sm:p-8">
+      <section aria-labelledby="control-title" className="mt-16 panel p-6 sm:p-8">
         <h2 id="control-title" className="font-display text-2xl font-semibold tracking-tight">You decide how much it may do.</h2>
         <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">
           Esc stops it at any time, and it never types into password fields. Pick one of four access levels:

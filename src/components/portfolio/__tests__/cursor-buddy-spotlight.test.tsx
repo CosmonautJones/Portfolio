@@ -2,6 +2,10 @@
 import React from "react";
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
+import { vi } from "vitest";
+vi.mock("@/components/ui/animate-on-scroll", () => ({
+  AnimateOnScroll: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 import { CursorBuddySpotlight } from "../cursor-buddy-spotlight";
 
 describe("CursorBuddySpotlight", () => {
@@ -27,13 +31,11 @@ describe("CursorBuddySpotlight", () => {
     render(<CursorBuddySpotlight />);
     const shot = screen.getByRole("img", { name: /Cursor Buddy circling a work order/ });
     expect(shot.getAttribute("src")).toContain("cursor-buddy.jpg");
-    expect(screen.getByText("Synthetic test page")).toBeDefined();
+    expect(screen.getByText("Shown on a synthetic test page")).toBeDefined();
   });
 
-  it("frames the panel with four decorative HUD corners", () => {
-    const { container } = render(<CursorBuddySpotlight />);
-    const corners = container.querySelectorAll(".hud-frame > .hud-corner");
-    expect(corners).toHaveLength(4);
-    corners.forEach((corner) => expect(corner.getAttribute("aria-hidden")).toBe("true"));
+  it("shows which release the download serves", () => {
+    render(<CursorBuddySpotlight />);
+    expect(screen.getByText(/v\d+\.\d+\.\d+/)).toBeDefined();
   });
 });

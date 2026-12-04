@@ -37,9 +37,9 @@ describe("HeroSection", () => {
     expect(screen.getByRole("link", { name: "Selected work" }).getAttribute("href")).toBe("#selected-work");
   });
 
-  it("points to the featured Cursor Buddy build from the top of the page", () => {
+  it("keeps the top of the page clean: no build badge above the name", () => {
     render(<HeroSection />);
-    expect(screen.getByRole("link", { name: /New build: Cursor Buddy/ }).getAttribute("href")).toBe("#cursor-buddy");
+    expect(screen.queryByRole("link", { name: /Cursor Buddy/ })).toBeNull();
   });
 
   it("reads out real telemetry: availability, coordinates, and the site build", () => {

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowDownToLine, Github, ScanLine } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 const SOURCE = "https://github.com/CosmonautJones/whole-page-capture";
 const DOWNLOAD = "/downloads/whole-page-capture-v1.0.0.zip";
@@ -32,23 +31,15 @@ export default function WholePageCapturePage() {
           <ScanLine className="size-6 text-primary" aria-hidden="true" />
           <span>Chrome &amp; Edge extension · v1.0.0</span>
         </div>
-        <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Whole Page Capture</h1>
+        <h1 className="display-caps text-4xl sm:text-6xl">Whole Page Capture</h1>
         <p className="mt-5 text-2xl font-medium tracking-tight">One right-click. The whole page.</p>
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Save a long webpage as one PNG for a bug report, design review, or reference.
           It scrolls, joins the sections, and puts you back where you started.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild size="lg" className="min-h-11 rounded-full">
-            <a href={DOWNLOAD} download>
-              <ArrowDownToLine className="size-4" aria-hidden="true" /> Download extension
-            </a>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="min-h-11 rounded-full">
-            <a href={SOURCE} target="_blank" rel="noopener noreferrer">
-              <Github className="size-4" aria-hidden="true" /> View source
-            </a>
-          </Button>
+          <a href={DOWNLOAD} download className="btn-plate"><ArrowDownToLine className="size-4" aria-hidden="true" /> Download extension</a>
+          <a href={SOURCE} target="_blank" rel="noopener noreferrer" className="btn-outline"><Github className="size-4" aria-hidden="true" /> View source</a>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           Free · No account · Runs locally in your desktop browser
@@ -56,7 +47,7 @@ export default function WholePageCapturePage() {
         <a href={`${SOURCE}/releases/download/v1.0.0/whole-page-capture.zip`} className="mt-2 inline-block py-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Also available on GitHub</a>
       </header>
 
-      <section aria-labelledby="install-title" className="mt-14 rounded-2xl border border-border/60 bg-secondary/20 p-6 sm:p-8">
+      <section aria-labelledby="install-title" className="mt-14 panel p-6 sm:p-8">
         <h2 id="install-title" className="font-display text-2xl font-semibold tracking-tight">Install once. Capture from any ordinary webpage.</h2>
         <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">
           This is an extension you install on your computer. This page provides the download
@@ -64,19 +55,19 @@ export default function WholePageCapturePage() {
         </p>
         <ol className="mt-7 space-y-6">
           <li className="flex gap-4">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-sm" aria-hidden="true">1</span>
+            <span className="flex size-8 shrink-0 items-center justify-center border border-[var(--neon-blue)] font-display text-sm font-bold text-[var(--neon-blue)]" aria-hidden="true">1</span>
             <div><h3 className="font-medium">Download and extract</h3><p className="mt-1 leading-7 text-muted-foreground">Download the ZIP above and extract it to a folder you will keep on your computer.</p></div>
           </li>
           <li className="flex gap-4">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-sm" aria-hidden="true">2</span>
+            <span className="flex size-8 shrink-0 items-center justify-center border border-[var(--neon-blue)] font-display text-sm font-bold text-[var(--neon-blue)]" aria-hidden="true">2</span>
             <div><h3 className="font-medium">Open your extensions page</h3><p className="mt-1 leading-7 text-muted-foreground">Type <code className="break-all text-foreground">chrome://extensions</code> in Chrome, or <code className="break-all text-foreground">edge://extensions</code> in Edge. Turn on <strong className="font-medium text-foreground">Developer mode</strong>.</p></div>
           </li>
           <li className="flex gap-4">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-sm" aria-hidden="true">3</span>
+            <span className="flex size-8 shrink-0 items-center justify-center border border-[var(--neon-blue)] font-display text-sm font-bold text-[var(--neon-blue)]" aria-hidden="true">3</span>
             <div><h3 className="font-medium">Load the extension</h3><p className="mt-1 leading-7 text-muted-foreground">Choose <strong className="font-medium text-foreground">Load unpacked</strong> and select the extracted folder containing <code>manifest.json</code>.</p></div>
           </li>
           <li className="flex gap-4">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-sm" aria-hidden="true">4</span>
+            <span className="flex size-8 shrink-0 items-center justify-center border border-[var(--neon-blue)] font-display text-sm font-bold text-[var(--neon-blue)]" aria-hidden="true">4</span>
             <div><h3 className="font-medium">Make your first capture</h3><p className="mt-1 leading-7 text-muted-foreground">Visit an ordinary webpage, right-click, and choose <strong className="font-medium text-foreground">Capture full webpage</strong>. Keep the tab active until your PNG download starts. Press <kbd className="rounded border border-border px-1.5 py-0.5 text-xs text-foreground">Esc</kbd> to cancel.</p></div>
           </li>
         </ol>
@@ -117,7 +108,7 @@ export default function WholePageCapturePage() {
           your page content, URL, title, or screenshot; the PNG is saved through your
           browser. It requests four permissions and no permanent website access.
         </p>
-        <details className="mt-6 rounded-xl border border-border/60 px-5">
+        <details className="mt-6 border border-border/60 px-5">
           <summary className="cursor-pointer py-4 font-medium">See exactly what each permission does</summary>
           <dl className="space-y-4 pb-5">
             {PERMISSIONS.map(([name, explanation]) => (

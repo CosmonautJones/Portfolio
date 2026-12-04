@@ -15,7 +15,7 @@ describe("Public Loading skeleton", () => {
 
   it("renders a grid of six card skeletons", () => {
     const { container } = render(<Loading />);
-    const cards = container.querySelectorAll(".glass-card");
+    const cards = container.querySelectorAll(".panel");
     expect(cards.length).toBe(6);
   });
 

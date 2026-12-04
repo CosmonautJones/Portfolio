@@ -35,12 +35,12 @@ export function ExperienceTimeline() {
             <StaggerItem>
               <div
                 aria-hidden="true"
-                className="absolute -left-[calc(1.75rem+6px)] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-accent-glow bg-background shadow-[0_0_12px_hsl(var(--accent-glow)/0.25)] sm:-left-[calc(2rem+6px)]"
+                className="absolute -left-[calc(1.75rem+7px)] top-1.5 h-3 w-3 rotate-45 border-2 border-[var(--neon-blue)] bg-background sm:-left-[calc(2rem+7px)]"
               />
               <time className="font-mono text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-accent-glow">
                 {item.year}
               </time>
-              <h3 className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+              <h3 className="font-display mt-2 text-xl font-bold uppercase tracking-tight text-foreground sm:text-2xl">
                 {item.title}
               </h3>
               {item.organization && item.organization !== "—" ? (
@@ -59,7 +59,7 @@ export function ExperienceTimeline() {
                     <li key={highlight} className="flex gap-3 text-sm leading-6 text-muted-foreground">
                       <span
                         aria-hidden="true"
-                        className="mt-[0.6rem] h-1.5 w-1.5 shrink-0 rounded-full bg-accent-glow/80"
+                        className="mt-[0.7rem] h-[2px] w-3 shrink-0 bg-[var(--neon-green)]"
                       />
                       <span>{highlight}</span>
                     </li>
