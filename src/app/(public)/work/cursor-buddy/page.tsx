@@ -86,7 +86,7 @@ export default function CursorBuddyPage() {
         <h2 id="gallery-title" className="font-display text-2xl font-semibold tracking-tight">A closer look</h2>
         <div className="mt-8 grid gap-6 md:grid-cols-[1.6fr_1fr]">
           {CURSOR_BUDDY.gallery.map((shot, index) => (
-            <figure key={shot.src} className={index === 2 ? "md:col-span-2" : undefined}>
+            <figure key={shot.src} className={index === 2 ? "md:col-span-2 md:mx-auto md:max-w-3xl" : undefined}>
               <div className="overflow-hidden rounded-2xl border border-border bg-muted">
                 <Image
                   src={shot.src}

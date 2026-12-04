@@ -59,11 +59,11 @@ export const CURSOR_BUDDY = {
       height: 704,
     },
     {
-      src: "/projects/cursor-buddy-states.jpg",
-      alt: "A grid of the buddy's faces for idle, listening, thinking, speaking, and waiting states",
-      caption: "A small face for every state",
-      width: 1400,
-      height: 1205,
+      src: "/projects/cursor-buddy-levels.jpg",
+      alt: "Four buddy pointers with different outline rings for look, ask, plan, and auto access, each paired with a mode",
+      caption: "The outline shows the access level and mode at a glance",
+      width: 1070,
+      height: 172,
     },
   ],
   requirements: [
