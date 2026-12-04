@@ -49,7 +49,7 @@ export function RecordedTravosEvidence() {
       </p>
 
       <details className="group mt-4">
-        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 hover:decoration-[var(--signal)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--signal)]">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 hover:decoration-[var(--phosphor)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--signal)]">
           Inspect recorded outcomes
         </summary>
         <div className="divide-y divide-border border-t border-border">

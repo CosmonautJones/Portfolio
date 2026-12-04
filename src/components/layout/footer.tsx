@@ -44,7 +44,7 @@ export function Footer() {
           <Cell label="Contact" className="sm:border-l lg:border-l-0">
             <a
               href={`mailto:${SITE_CONFIG.email}`}
-              className="break-all underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--signal)]"
+              className="break-all underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--phosphor)]"
             >
               {SITE_CONFIG.email}
             </a>

@@ -49,6 +49,19 @@ export const NAV_LINKS = [
 
 export const PROJECTS: Project[] = [
   {
+    title: "Cursor Buddy",
+    description:
+      "A voice and vision AI buddy that lives by your cursor on Windows. Hold Ctrl+Alt, ask out loud, and it talks back while it points at and draws on your screen.",
+    image: "/projects/cursor-buddy.jpg",
+    tags: ["Electron", "Codex app-server", "Local Whisper + Kokoro"],
+    demoUrl: "/work/cursor-buddy",
+    role: "Windows app · featured build",
+    featured: true,
+    proof:
+      "Runs on your ChatGPT plan through the Codex CLI, never an API key. Four access levels decide how much it may click; risky steps wait for your OK and it never types into password fields. Background agents work in their own git worktrees, and speech stays on your GPU.",
+    actionLabel: "Get the app",
+  },
+  {
     title: "M-Local",
     description: "A team-built prototype connecting U-M students with local business offers. I contributed UI and QR redemption workflows during a four-person, 24-hour hackathon.",
     image: "/projects/m-local.png",

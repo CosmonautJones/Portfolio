@@ -31,8 +31,8 @@ vi.mock("motion/react", () => {
   };
 });
 
-import { AnimateOnScroll } from "../animate-on-scroll";
-import { StaggerChildren, StaggerItem } from "../stagger-children";
+import { AnimateOnScroll, REVEAL_VARIANTS } from "../animate-on-scroll";
+import { StaggerChildren, StaggerItem, STAGGER_ITEM_VARIANTS } from "../stagger-children";
 
 function markupWith(pref: boolean | null, ui: React.ReactElement) {
   reduced = pref;
@@ -80,5 +80,13 @@ describe("motion wrappers are hydration-safe", () => {
       </AnimateOnScroll>
     );
     expect(getByText("Visible content")).toBeDefined();
+  });
+
+  it("never hides content while it waits to scroll into view", () => {
+    for (const variant of Object.values(REVEAL_VARIANTS)) {
+      expect(variant.hidden.opacity).toBe(1);
+    }
+    expect(STAGGER_ITEM_VARIANTS.hidden.opacity).toBe(1);
+    expect(STAGGER_ITEM_VARIANTS.visible.transition.duration).toBeLessThanOrEqual(0.3);
   });
 });

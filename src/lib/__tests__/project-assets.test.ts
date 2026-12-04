@@ -98,7 +98,7 @@ describe("portfolio artwork", () => {
     expect(voxelDemolition?.proof).toContain("not pushed over");
 
     const imagePaths = PROJECTS.map((project) => project.image);
-    expect(imagePaths).toHaveLength(22);
+    expect(imagePaths).toHaveLength(23);
 
     const presentPaths = imagePaths.filter((imagePath) => imagePath !== "");
     expect(new Set(presentPaths).size).toBe(presentPaths.length);

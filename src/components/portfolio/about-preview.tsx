@@ -29,7 +29,7 @@ export function AboutPreview() {
           <AnimateOnScroll delay={0.15}>
             <Link
               href="/about"
-              className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--signal)]"
+              className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--phosphor)]"
             >
               More about me
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

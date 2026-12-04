@@ -36,4 +36,17 @@ describe("HeroSection", () => {
     expect(screen.getByRole("link", { name: "Email me" }).getAttribute("href")).toBe("mailto:travisjohn.jones@gmail.com");
     expect(screen.getByRole("link", { name: "Selected work" }).getAttribute("href")).toBe("#selected-work");
   });
+
+  it("points to the featured Cursor Buddy build from the top of the page", () => {
+    render(<HeroSection />);
+    expect(screen.getByRole("link", { name: /New build: Cursor Buddy/ }).getAttribute("href")).toBe("#cursor-buddy");
+  });
+
+  it("reads out real telemetry: availability, coordinates, and the site build", () => {
+    render(<HeroSection />);
+    const status = screen.getByLabelText("Status");
+    expect(status.textContent).toContain("Open to roles in Michigan or remote");
+    expect(status.textContent).toContain("42.24° N 83.61° W");
+    expect(status.textContent).toMatch(/Rev \d+\.\d+\.\d+/);
+  });
 });

@@ -55,7 +55,7 @@ export function ContactBand() {
           </button>
           <Link
             href="/resume"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--signal)]"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--phosphor)]"
           >
             Read the resume
           </Link>

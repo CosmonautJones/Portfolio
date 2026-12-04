@@ -54,7 +54,7 @@ export default function TravosCasePage() {
           ))}
         </ol>
         <RecordedTravosEvidence />
-        <a href="/evidence/travos-demo-2026-10-20.json" target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-[var(--rule-strong)] underline-offset-4 hover:decoration-[var(--signal)]">
+        <a href="/evidence/travos-demo-2026-10-20.json" target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-[var(--rule-strong)] underline-offset-4 hover:decoration-[var(--phosphor)]">
           Inspect the demo evidence summary<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </a>
         <p className="mt-2 text-xs leading-6 text-muted-foreground">A sanitized factual summary of the local run. It is not a live execution or a substitute for the retained receipts.</p>

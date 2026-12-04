@@ -15,7 +15,7 @@ interface StaggerChildrenProps {
 export function StaggerChildren({
   children,
   className,
-  staggerDelay = 0.08,
+  staggerDelay = 0.05,
   once = true,
   amount = 0.15,
 }: StaggerChildrenProps) {
@@ -41,6 +41,16 @@ export function StaggerChildren({
   );
 }
 
+/** Items stay fully visible; only a short transform plays as they enter. */
+export const STAGGER_ITEM_VARIANTS = {
+  hidden: { opacity: 1, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.28, ease: [0.16, 1, 0.3, 1] as const },
+  },
+};
+
 export function StaggerItem({
   children,
   className,
@@ -51,14 +61,7 @@ export function StaggerItem({
   return (
     <m.div
       className={className}
-      variants={{
-        hidden: { opacity: 0, y: 20 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
-        },
-      }}
+      variants={STAGGER_ITEM_VARIANTS}
     >
       {children}
     </m.div>

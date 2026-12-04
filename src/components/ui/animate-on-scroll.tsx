@@ -21,25 +21,29 @@ interface AnimateOnScrollProps {
   amount?: number;
 }
 
-const variants = {
+/**
+ * Content is visible at load: every variant keeps full opacity and moves only
+ * by a small transform, so nothing sits blank while waiting to scroll into view.
+ */
+export const REVEAL_VARIANTS = {
   "fade-up": {
-    hidden: { opacity: 0, y: 30 },
+    hidden: { opacity: 1, y: 12 },
     visible: { opacity: 1, y: 0 },
   },
   "fade-in": {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1 },
+    hidden: { opacity: 1, y: 6 },
+    visible: { opacity: 1, y: 0 },
   },
   "scale-in": {
-    hidden: { opacity: 0, scale: 0.96 },
+    hidden: { opacity: 1, scale: 0.985 },
     visible: { opacity: 1, scale: 1 },
   },
   "slide-in-left": {
-    hidden: { opacity: 0, x: -40 },
+    hidden: { opacity: 1, x: -12 },
     visible: { opacity: 1, x: 0 },
   },
   "slide-in-right": {
-    hidden: { opacity: 0, x: 40 },
+    hidden: { opacity: 1, x: 12 },
     visible: { opacity: 1, x: 0 },
   },
 };
@@ -48,7 +52,7 @@ export function AnimateOnScroll({
   children,
   variant = "fade-up",
   delay = 0,
-  duration = 0.6,
+  duration = 0.28,
   className,
   once = true,
   amount = 0.2,
@@ -64,9 +68,9 @@ export function AnimateOnScroll({
       ref={ref}
       initial="hidden"
       animate={isInView ? "visible" : "hidden"}
-      variants={variants[variant]}
+      variants={REVEAL_VARIANTS[variant]}
       transition={{
-        duration,
+        duration: Math.min(duration, 0.3),
         delay,
         ease: [0.16, 1, 0.3, 1],
       }}

@@ -46,13 +46,26 @@ software Travis worked on for eight years.
   Playful character comes from the asymmetric portrait frame and working projects.
 - **Logo:** a `tj` ligature. The t and j share one crossbar, and the j's dot is
   a square amber signal lamp. `brand-mark.tsx` and `src/app/icon.svg` must match.
-- **Palette:** teal graphite ground `#0e1514`, sage-white ink `#e4ece8`, muted
-  `#9aaba5`, one amber signal `#f0b04a` (light mode: `#f2f4f2`, `#0e1514`,
-  `#8f5205`). The signal marks evidence, state, and focus only. No gradients,
-  glass, or glow.
+- **Palette ("night blueprint"):** near-black teal ground `#070c0e`, panel
+  `#0e1719`, sage-white ink `#e6efec`, muted `#93a6a1` (light mode: `#f3f6f5`,
+  ink `#0b1416`). Two lamps with separate jobs: **phosphor cyan** `#6fe3e1`
+  (light `#0b7c80`) marks what you can act on: links, focus, live frames;
+  **amber signal** `#f0b04a` (light `#8f5205`) marks evidence and state only.
+  No gradients or glass. One glow is allowed: the soft phosphor edge on a live
+  featured panel (`.phosphor-edge`). Never neon, glitch, or typing effects.
+- **Blueprint details:** a faint drafting grid (`.blueprint-grid`) behind the hero
+  only; HUD corner brackets (`.hud-frame` + `HudCorners`) on live panels that
+  tighten in 120 ms on hover; telemetry readouts (`.telemetry`) carry real values
+  only, such as the build revision and coordinates.
+- **Featured build:** Cursor Buddy is pinned directly under the hero and at the
+  top of Projects (`CursorBuddySpotlight`). Swap it only when a newer flagship
+  ships.
+- **Motion:** content is visible at load. Reveal motion is a short transform
+  under 300 ms, never an opacity fade from blank, and it is off for reduced motion.
 - **Type:** Archivo set expanded (`font-display`, 116%) for names and titles,
-  IBM Plex Sans for body and quiet sentence-case public labels; IBM Plex Mono for data.
+  IBM Plex Sans for body and quiet sentence-case public labels; IBM Plex Mono for
+  data only, in sentence case.
 - **Surfaces:** rounded project cards and contact panels, pill navigation, and
   open sections with generous spacing. Keep the footer quiet and structured;
-  the portrait is the one bold moment.
+  the portrait and the featured build are the only bold moments.
 
