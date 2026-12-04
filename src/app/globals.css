@@ -8,6 +8,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-signal: var(--signal);
+  --color-phosphor: var(--phosphor);
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-archivo), var(--font-plex-sans), ui-sans-serif, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -53,48 +54,52 @@
 }
 
 /*
- * Palette: "machine room". A teal graphite ground taken from the original
- * favicon, sage-white ink, and one amber signal lamp. The signal is reserved
- * for things that point at evidence or state: balloons, the lamp, focus.
+ * Palette: "night blueprint". A near-black teal ground, sage-white ink, and two
+ * lamps with separate jobs. Phosphor cyan marks what you can act on: links,
+ * focus, live frames. Amber signal marks evidence and state: balloons, the
+ * availability lamp, version stamps. Nothing else gets color.
  */
 
 /* ─── Light ─── */
 :root {
   --radius: 0.5rem;
-  --background: #f2f4f2;
-  --foreground: #0e1514;
+  --background: #f3f6f5;
+  --foreground: #0b1416;
   --card: #ffffff;
-  --card-foreground: #0e1514;
+  --card-foreground: #0b1416;
   --popover: #ffffff;
-  --popover-foreground: #0e1514;
-  --primary: #0e1514;
-  --primary-foreground: #f2f4f2;
+  --popover-foreground: #0b1416;
+  --primary: #0b1416;
+  --primary-foreground: #f3f6f5;
   --secondary: #e5eae7;
-  --secondary-foreground: #0e1514;
+  --secondary-foreground: #0b1416;
   --muted: #e5eae7;
   --muted-foreground: #4f5d58;
   --accent: #e5eae7;
-  --accent-foreground: #0e1514;
+  --accent-foreground: #0b1416;
   --destructive: #b3261e;
   --border: rgb(14 21 20 / 0.12);
   --input: rgb(14 21 20 / 0.2);
-  --ring: var(--signal);
+  --ring: var(--phosphor);
   --rule-strong: rgb(14 21 20 / 0.24);
   --chart-1: #8f5205;
   --chart-2: #16707f;
   --chart-3: #1d7a47;
   --chart-4: #b04a1c;
   --chart-5: #4f5d58;
-  --sidebar: #f2f4f2;
-  --sidebar-foreground: #0e1514;
-  --sidebar-primary: #0e1514;
-  --sidebar-primary-foreground: #f2f4f2;
+  --sidebar: #f3f6f5;
+  --sidebar-foreground: #0b1416;
+  --sidebar-primary: #0b1416;
+  --sidebar-primary-foreground: #f3f6f5;
   --sidebar-accent: #e5eae7;
-  --sidebar-accent-foreground: #0e1514;
+  --sidebar-accent-foreground: #0b1416;
   --sidebar-border: rgb(14 21 20 / 0.12);
-  --sidebar-ring: var(--signal);
+  --sidebar-ring: var(--phosphor);
 
-  /* Signal lamp. Overridden by the .theme-* color schemes. */
+  /* Phosphor: interactive and focus. Signal lamp: evidence and state,
+     overridden by the .theme-* color schemes. */
+  --phosphor: #0b7c80;
+  --grid-line: rgb(11 20 22 / 0.06);
   --signal: #8f5205;
   --signal-ink: #ffffff;
   --accent-1: var(--signal);
@@ -105,41 +110,43 @@
 
 /* ─── Dark ─── */
 .dark {
-  --background: #0e1514;
-  --foreground: #e4ece8;
-  --card: #131c1b;
-  --card-foreground: #e4ece8;
-  --popover: #141d1c;
-  --popover-foreground: #e4ece8;
-  --primary: #e4ece8;
-  --primary-foreground: #0e1514;
-  --secondary: #1b2625;
-  --secondary-foreground: #e4ece8;
-  --muted: #1b2625;
-  --muted-foreground: #9aaba5;
-  --accent: #1f2b2a;
-  --accent-foreground: #e4ece8;
+  --background: #070c0e;
+  --foreground: #e6efec;
+  --card: #0e1719;
+  --card-foreground: #e6efec;
+  --popover: #0f191b;
+  --popover-foreground: #e6efec;
+  --primary: #e6efec;
+  --primary-foreground: #070c0e;
+  --secondary: #142023;
+  --secondary-foreground: #e6efec;
+  --muted: #142023;
+  --muted-foreground: #93a6a1;
+  --accent: #182629;
+  --accent-foreground: #e6efec;
   --destructive: #f07a6a;
   --border: rgb(228 236 232 / 0.11);
   --input: rgb(228 236 232 / 0.16);
-  --ring: var(--signal);
+  --ring: var(--phosphor);
   --rule-strong: rgb(228 236 232 / 0.22);
   --chart-1: #f0b04a;
   --chart-2: #5ec4d6;
   --chart-3: #6fd29a;
   --chart-4: #f28a5c;
   --chart-5: #9aaba5;
-  --sidebar: #131c1b;
-  --sidebar-foreground: #e4ece8;
-  --sidebar-primary: #e4ece8;
-  --sidebar-primary-foreground: #0e1514;
-  --sidebar-accent: #1f2b2a;
-  --sidebar-accent-foreground: #e4ece8;
+  --sidebar: #0e1719;
+  --sidebar-foreground: #e6efec;
+  --sidebar-primary: #e6efec;
+  --sidebar-primary-foreground: #070c0e;
+  --sidebar-accent: #182629;
+  --sidebar-accent-foreground: #e6efec;
   --sidebar-border: rgb(228 236 232 / 0.11);
-  --sidebar-ring: var(--signal);
+  --sidebar-ring: var(--phosphor);
 
+  --phosphor: #6fe3e1;
+  --grid-line: rgb(111 227 225 / 0.05);
   --signal: #f0b04a;
-  --signal-ink: #0e1514;
+  --signal-ink: #070c0e;
   --accent-1: var(--signal);
   --accent-2: #e89a3c;
   --accent-3: #f5c977;
@@ -169,7 +176,7 @@
   button:focus-visible,
   summary:focus-visible,
   [role="button"]:focus-visible {
-    outline: 2px solid var(--signal);
+    outline: 2px solid var(--phosphor);
     outline-offset: 3px;
     border-radius: 2px;
   }
@@ -370,8 +377,8 @@ a.balloon:hover {
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
 }
 .focus-glow:focus-visible {
-  border-color: var(--signal);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal), transparent 78%);
+  border-color: var(--phosphor);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--phosphor), transparent 78%);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
@@ -445,3 +452,100 @@ a.balloon:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ─── Night blueprint surfaces ─── */
+
+/* Drafting grid. Only behind the hero and the featured build, faded at the edges. */
+.blueprint-grid {
+  position: relative;
+  isolation: isolate;
+}
+.blueprint-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: center top;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%);
+}
+
+/* HUD corner brackets on a live panel. They tighten in on hover. */
+.hud-frame {
+  position: relative;
+}
+.hud-frame > .hud-corner {
+  position: absolute;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  border-color: var(--phosphor);
+  border-style: solid;
+  border-width: 0;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hud-frame > .hud-corner[data-corner="tl"] { top: -7px; left: -7px; border-top-width: 2px; border-left-width: 2px; }
+.hud-frame > .hud-corner[data-corner="tr"] { top: -7px; right: -7px; border-top-width: 2px; border-right-width: 2px; }
+.hud-frame > .hud-corner[data-corner="bl"] { bottom: -7px; left: -7px; border-bottom-width: 2px; border-left-width: 2px; }
+.hud-frame > .hud-corner[data-corner="br"] { bottom: -7px; right: -7px; border-bottom-width: 2px; border-right-width: 2px; }
+.hud-frame:hover > .hud-corner[data-corner="tl"],
+.hud-frame:focus-within > .hud-corner[data-corner="tl"] { transform: translate(3px, 3px); }
+.hud-frame:hover > .hud-corner[data-corner="tr"],
+.hud-frame:focus-within > .hud-corner[data-corner="tr"] { transform: translate(-3px, 3px); }
+.hud-frame:hover > .hud-corner[data-corner="bl"],
+.hud-frame:focus-within > .hud-corner[data-corner="bl"] { transform: translate(3px, -3px); }
+.hud-frame:hover > .hud-corner[data-corner="br"],
+.hud-frame:focus-within > .hud-corner[data-corner="br"] { transform: translate(-3px, -3px); }
+
+/* Telemetry readouts: real values only, set in mono. */
+.telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.telemetry dt {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+}
+.telemetry dd {
+  margin-top: 0.15rem;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one glow allowed: phosphor, on a live interactive edge. */
+.phosphor-edge {
+  border: 1px solid color-mix(in srgb, var(--phosphor), transparent 62%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--phosphor), transparent 92%),
+    0 18px 60px -30px color-mix(in srgb, var(--phosphor), transparent 55%);
+}
+
+.link-phosphor {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--rule-strong);
+  transition: text-decoration-color 0.15s, color 0.15s;
+}
+.link-phosphor:hover {
+  text-decoration-color: var(--phosphor);
+}
+
+/* Viewfinder variant: brackets sit inside a clipped frame, such as the portrait. */
+.hud-frame--inset > .hud-corner { width: 22px; height: 22px; opacity: 0.9; }
+.hud-frame--inset > .hud-corner[data-corner="tl"] { top: 16px; left: 16px; }
+.hud-frame--inset > .hud-corner[data-corner="tr"] { top: 16px; right: 16px; }
+.hud-frame--inset > .hud-corner[data-corner="bl"] { bottom: 16px; left: 16px; }
+.hud-frame--inset > .hud-corner[data-corner="br"] { bottom: 16px; right: 16px; }
+/* The caption owns the portrait's lower edge, so only the top brackets show there. */
+.hero-portrait.hud-frame--inset > .hud-corner[data-corner="bl"],
+.hero-portrait.hud-frame--inset > .hud-corner[data-corner="br"] { display: none; }

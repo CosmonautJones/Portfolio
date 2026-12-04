@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { SELECTED_PROJECT_STORIES } from "@/lib/selected-project-stories";
 
 const storyLinkClass =
-  "inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--signal)]";
+  "inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--phosphor)]";
 
 export function FeaturedProjects({ showArchiveLink = true }: { showArchiveLink?: boolean }) {
   return (

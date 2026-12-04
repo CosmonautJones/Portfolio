@@ -19,7 +19,7 @@ interface ProjectCardProps {
 }
 
 const actionClass =
-  "inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--signal)]";
+  "inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--phosphor)]";
 const secondaryActionClass =
   "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
 
@@ -43,7 +43,7 @@ export function ProjectCard({ project, featured, priority }: ProjectCardProps) {
   return (
     <article
       onClick={handleViewProject}
-      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card transition-colors duration-300 hover:border-[var(--rule-strong)]"
+      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card transition-colors duration-200 hover:border-[color-mix(in_srgb,var(--phosphor),transparent_55%)]"
     >
       {project.preview ? (
         <figure className="border-b border-border">

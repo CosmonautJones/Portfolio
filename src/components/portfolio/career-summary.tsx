@@ -19,7 +19,7 @@ export function CareerSummary() {
             <li><span className="font-semibold text-foreground">Production quality.</span> Traced defects across legacy and modern code, built regression and integration tooling, and validated fixes before release.</li>
             <li><span className="font-semibold text-foreground">Applied AI.</span> Built a security-filtered, read-only MCP interface to COBOL business logic for QA, Support, and engineering.</li>
           </ul>
-          <a href="/about#experience" className="mt-5 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline decoration-[var(--rule-strong)] underline-offset-4 hover:decoration-[var(--signal)]">Full experience and education<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /></a>
+          <a href="/about#experience" className="mt-5 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline decoration-[var(--rule-strong)] underline-offset-4 hover:decoration-[var(--phosphor)]">Full experience and education<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /></a>
         </div>
       </div>
     </section>

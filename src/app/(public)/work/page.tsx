@@ -4,13 +4,14 @@ import { PROJECTS } from "@/lib/constants";
 import type { Metadata } from "next";
 import { StaggerChildren, StaggerItem } from "@/components/ui/stagger-children";
 import { FeaturedProjects } from "@/components/portfolio/featured-projects";
+import { CursorBuddySpotlight } from "@/components/portfolio/cursor-buddy-spotlight";
 import { ContributionAtlas } from "@/components/portfolio/contribution-atlas";
 import { SELECTED_PROJECT_STORIES } from "@/lib/selected-project-stories";
 
 export const metadata: Metadata = {
   title: "Projects",
   description:
-    "Projects by Travis Jones: M-Local, a synthetic MCP-to-COBOL case study, the TravOS prototype, browser tools, simulations, and games.",
+    "Projects by Travis Jones: Cursor Buddy, M-Local, a synthetic MCP-to-COBOL case study, the TravOS prototype, browser tools, simulations, and games.",
 };
 
 function SectionLabel({ children, count }: { children: string; count: number }) {
@@ -25,7 +26,10 @@ function SectionLabel({ children, count }: { children: string; count: number }) 
 
 export default function WorkPage() {
   const selectedTitles = new Set<string>(SELECTED_PROJECT_STORIES.map((project) => project.title));
-  const featured = PROJECTS.filter((p) => p.featured && !selectedTitles.has(p.title));
+  // Cursor Buddy has its own spotlight above, so it is not repeated in the grid.
+  const featured = PROJECTS.filter(
+    (p) => p.featured && !selectedTitles.has(p.title) && p.title !== "Cursor Buddy"
+  );
   const play = PROJECTS.filter((p) => !p.featured && (p.demoUrl || p.playground));
   const more = PROJECTS.filter((p) => !p.featured && !p.demoUrl && !p.playground);
 
@@ -40,6 +44,7 @@ export default function WorkPage() {
         />
       </div>
     </div>
+    <CursorBuddySpotlight />
     <FeaturedProjects showArchiveLink={false} />
     <div id="collection" className="container mx-auto scroll-mt-24 px-6 py-12 sm:py-16">
 

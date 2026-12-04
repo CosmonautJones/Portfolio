@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HeroSection } from "@/components/portfolio/hero-section";
+import { CursorBuddySpotlight } from "@/components/portfolio/cursor-buddy-spotlight";
 import { FeaturedProjects } from "@/components/portfolio/featured-projects";
 import { CareerSummary } from "@/components/portfolio/career-summary";
 import { AboutPreview } from "@/components/portfolio/about-preview";
@@ -15,6 +16,7 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
+      <CursorBuddySpotlight />
       <CareerSummary />
       <FeaturedProjects />
       <AboutPreview />
