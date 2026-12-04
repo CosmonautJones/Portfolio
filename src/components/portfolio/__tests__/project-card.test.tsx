@@ -101,6 +101,16 @@ describe("ProjectCard", () => {
     expect(screen.getByText("A working proof point.")).toBeDefined();
   });
 
+  it("shows the project's honest stage in a lamp color that matches it", () => {
+    const { container, rerender } = render(<ProjectCard project={baseProject} />);
+    expect(container.querySelector("[data-status]")).toBeNull();
+    rerender(<ProjectCard project={{ ...baseProject, status: "Prototype" }} />);
+    expect(container.querySelector("[data-status]")?.textContent).toBe("Prototype");
+    expect(container.querySelector("article")?.getAttribute("data-accent")).toBe("red");
+    rerender(<ProjectCard project={{ ...baseProject, status: "Shipped" }} />);
+    expect(container.querySelector("article")?.getAttribute("data-accent")).toBe("green");
+  });
+
   it("shows the live build's version next to the role when a project has one", () => {
     const { container, rerender } = render(<ProjectCard project={baseProject} />);
     expect(container.querySelector("[data-version]")).toBeNull();
@@ -111,7 +121,7 @@ describe("ProjectCard", () => {
   it("applies hover zoom class to the image", () => {
     const { container } = render(<ProjectCard project={baseProject} />);
     const img = container.querySelector("img");
-    expect(img?.className).toContain("group-hover:scale-[1.015]");
+    expect(img?.className).toContain("group-hover:scale-[1.03]");
   });
 
   it("handles pointer interactions without crashing", () => {

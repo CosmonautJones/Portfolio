@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
-import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Saira } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { VisitorProvider } from "@/lib/visitor-context";
@@ -10,8 +10,9 @@ import "./globals.css";
 
 // Body / UI: IBM Plex Sans, a nod to the enterprise systems Travis grew up on.
 const sans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex-sans", display: "swap" });
-// Display: Archivo with its width axis, set expanded like an equipment nameplate.
-const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
+// Display and labels: Saira with its width axis. Set wide for names and titles,
+// narrow and spaced for instrument labels, like retro-futurist cockpit lettering.
+const display = Saira({ subsets: ["latin"], axes: ["wdth"], variable: "--font-saira", display: "swap" });
 // Mono: labels, evidence tables, the terminal, and the game HUD.
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
 

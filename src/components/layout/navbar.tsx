@@ -54,10 +54,10 @@ export function Navbar({ isAdmin = false }: NavbarProps) {
           className="flex items-center gap-2.5 text-foreground transition-opacity hover:opacity-80"
         >
           <BrandMark />
-          <span className="font-display text-[0.95rem] font-bold tracking-tight">{SITE_CONFIG.name}</span>
+          <span className="font-display text-[0.95rem] font-extrabold uppercase tracking-[0.04em]" style={{ fontStretch: "112%" }}>{SITE_CONFIG.name}</span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 rounded-full bg-secondary/70 p-1 lg:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.filter((link) => link.href !== "/").map((link) => {
             // Home is filtered out above (the logo links home), so a prefix match is safe.
             const isActive = pathname.startsWith(link.href);
@@ -67,10 +67,10 @@ export function Navbar({ isAdmin = false }: NavbarProps) {
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium transition-colors duration-200",
+                  "relative inline-flex min-h-10 items-center px-4 font-display text-[0.8125rem] font-semibold uppercase tracking-[0.14em] transition-colors duration-200 after:absolute after:inset-x-4 after:bottom-1 after:h-[2px] after:origin-left after:bg-[var(--neon-blue)] after:transition-transform after:duration-300",
                   isActive
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "text-foreground after:scale-x-100"
+                    : "text-muted-foreground after:scale-x-0 hover:text-foreground hover:after:scale-x-100"
                 )}
               >
                 {link.label}
@@ -86,7 +86,7 @@ export function Navbar({ isAdmin = false }: NavbarProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 rounded-full text-muted-foreground transition-colors hover:text-foreground"
+            className="h-8 w-8 text-muted-foreground transition-colors hover:text-foreground"
             onClick={handleToggleTheme}
           >
             <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />

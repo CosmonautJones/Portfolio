@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, FileText, Github, ScanLine } from "lucide-react";
-import type { Project } from "@/lib/types";
+import type { Project, ProjectStatus } from "@/lib/types";
 import { useVisitor } from "@/hooks/use-visitor";
 import { shouldUnlockRoadScholar } from "@/lib/easter-eggs/triggers";
 
@@ -18,8 +18,20 @@ interface ProjectCardProps {
   priority?: boolean;
 }
 
+/** Lamp color by stage: green when it ships, blue when you can play it, red while it's still being built. */
+const STATUS_ACCENT: Record<ProjectStatus, "green" | "blue" | "red"> = {
+  Shipped: "green",
+  Beta: "green",
+  "Production work": "green",
+  Playable: "blue",
+  Hackathon: "blue",
+  Prototype: "red",
+  "In progress": "red",
+  Experiment: "red",
+};
+
 const actionClass =
-  "inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--phosphor)]";
+  "link-neon inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground";
 const secondaryActionClass =
   "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
 
@@ -43,8 +55,10 @@ export function ProjectCard({ project, featured, priority }: ProjectCardProps) {
   return (
     <article
       onClick={handleViewProject}
-      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card transition-colors duration-200 hover:border-[color-mix(in_srgb,var(--phosphor),transparent_55%)]"
+      data-accent={project.status ? STATUS_ACCENT[project.status] : "blue"}
+      className="panel group flex h-full flex-col"
     >
+      <span className="panel-bar" aria-hidden="true" />
       {project.preview ? (
         <figure className="border-b border-border">
           <video
@@ -69,7 +83,7 @@ export function ProjectCard({ project, featured, priority }: ProjectCardProps) {
             fill
             sizes={featured ? "(max-width: 768px) 100vw, 50vw" : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"}
             priority={priority}
-            className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.015]"
+            className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
           />
         </div>
       ) : (
@@ -85,10 +99,12 @@ export function ProjectCard({ project, featured, priority }: ProjectCardProps) {
       <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
         <div>
           <p className="label-mono">
+            {project.status ? <span className="accent-text" data-status>{project.status}</span> : null}
+            {project.status ? " · " : null}
             {project.role}
             {project.version ? <span data-version>{` · v${project.version}`}</span> : null}
           </p>
-          <h3 className="font-display mt-2 text-xl font-bold tracking-tight text-foreground">
+          <h3 className="font-display mt-2 text-xl font-extrabold uppercase tracking-tight text-foreground">
             {project.title}
           </h3>
         </div>
@@ -98,7 +114,7 @@ export function ProjectCard({ project, featured, priority }: ProjectCardProps) {
         {project.proof && (
           <details className="group/details text-sm leading-relaxed text-muted-foreground">
             <summary className="cursor-pointer list-none py-1 font-medium text-foreground/85 marker:hidden [&::-webkit-details-marker]:hidden">
-              <span className="mr-2 inline-block font-mono text-[var(--signal)] transition-transform group-open/details:rotate-45" aria-hidden="true">
+              <span className="accent-text mr-2 inline-block font-mono transition-transform group-open/details:rotate-45" aria-hidden="true">
                 +
               </span>
               Engineering details
@@ -107,7 +123,7 @@ export function ProjectCard({ project, featured, priority }: ProjectCardProps) {
           </details>
         )}
 
-        <ul className="mt-auto flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground" aria-label="Stack">
+        <ul className="mt-auto flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground [&>li+li]:before:mr-3 [&>li+li]:before:text-border [&>li+li]:before:content-['/']" aria-label="Stack">
           {project.tags.map((tag) => (
             <li key={tag}>{tag}</li>
           ))}

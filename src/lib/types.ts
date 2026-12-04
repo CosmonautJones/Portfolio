@@ -40,7 +40,19 @@ export interface Project {
   actionLabel?: string;
   /** Shown on the card and case study so visitors (and Travis) can tell which build is live. */
   version?: string;
+  /** Honest stage of the project, shown on its card. */
+  status?: ProjectStatus;
 }
+
+export type ProjectStatus =
+  | "Shipped"
+  | "Beta"
+  | "Playable"
+  | "Prototype"
+  | "In progress"
+  | "Experiment"
+  | "Hackathon"
+  | "Production work";
 
 export interface TrackerProject {
   id: string;
