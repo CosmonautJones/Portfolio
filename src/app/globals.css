@@ -484,7 +484,8 @@ a.panel:hover,
       linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%);
     mask-composite: intersect;
   }
-  .hero-portrait-meta { top: 14%; bottom: auto; left: 17%; right: auto; flex-direction: column; gap: 0.2rem; }
+  /* The telemetry row already carries the coordinates beside the photo on larger screens. */
+  .hero-portrait-meta { display: none; }
 }
 
 .claim {
