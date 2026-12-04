@@ -43,7 +43,7 @@ export default function AboutPage() {
         <AnimateOnScroll className="mt-20">
           <section aria-labelledby="knowledge-tooling" className="space-y-5 border-l-2 border-[var(--signal)] pl-6 text-base leading-relaxed text-muted-foreground">
             <p className="label-mono">AI tooling at Global Shop Solutions</p>
-            <h2 id="knowledge-tooling" className="font-display scroll-mt-28 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h2 id="knowledge-tooling" className="display-caps scroll-mt-28 text-2xl text-foreground sm:text-3xl">
               A read-only way into the COBOL
             </h2>
             <p>I built a security-filtered, read-only interface using Model Context Protocol (MCP) to expose COBOL business logic for QA, Support, and engineering.</p>
@@ -55,7 +55,7 @@ export default function AboutPage() {
 
         <AnimateOnScroll className="mt-20">
           <section aria-labelledby="m-local" className="space-y-5 border-l-2 border-[var(--signal)] pl-6 text-base leading-relaxed text-muted-foreground">
-            <h2 id="m-local" className="font-display scroll-mt-28 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h2 id="m-local" className="display-caps scroll-mt-28 text-2xl text-foreground sm:text-3xl">
               M-Local: UI and QR redemption
             </h2>
             <p>M-Local connects U-M students with local business offers. I contributed UI and QR redemption workflows on a four-person, 24-hour hackathon team.</p>

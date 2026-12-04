@@ -476,15 +476,15 @@ a.panel:hover,
     aspect-ratio: 1200 / 1674;
     max-height: none;
     -webkit-mask-image:
-      linear-gradient(to bottom, #000 72%, transparent 99%),
-      linear-gradient(to right, transparent 0, #000 16%, #000 94%, transparent 100%);
+      linear-gradient(to bottom, transparent 0, #000 12%, #000 72%, transparent 99%),
+      linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to bottom, #000 72%, transparent 99%),
-      linear-gradient(to right, transparent 0, #000 16%, #000 94%, transparent 100%);
+      linear-gradient(to bottom, transparent 0, #000 12%, #000 72%, transparent 99%),
+      linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%);
     mask-composite: intersect;
   }
-  .hero-portrait-meta { top: auto; bottom: 14%; left: 16%; right: 8%; flex-direction: column; gap: 0.2rem; }
+  .hero-portrait-meta { top: 14%; bottom: auto; left: 17%; right: auto; flex-direction: column; gap: 0.2rem; }
 }
 
 .claim {
@@ -763,7 +763,7 @@ a.balloon:hover {
     .panel-bar {
       animation: stripe-draw linear both;
       animation-timeline: view();
-      animation-range: entry 10% cover 30%;
+      animation-range: entry 0% cover 12%;
     }
   }
 }

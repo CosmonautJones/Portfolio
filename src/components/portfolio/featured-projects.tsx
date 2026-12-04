@@ -75,7 +75,7 @@ export function FeaturedProjects({ showArchiveLink = true }: { showArchiveLink?:
                   </div>
                 </div>
 
-                <dl className="grid content-start gap-px border border-border bg-border sm:grid-cols-2">
+                <dl className="grid content-start self-start gap-px border border-border bg-border sm:grid-cols-2">
                   {[
                     ["Problem", story.problem],
                     ["My role", story.role],
