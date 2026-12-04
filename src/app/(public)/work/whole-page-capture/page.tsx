@@ -108,7 +108,7 @@ export default function WholePageCapturePage() {
           your page content, URL, title, or screenshot; the PNG is saved through your
           browser. It requests four permissions and no permanent website access.
         </p>
-        <details className="mt-6 rounded-xl border border-border/60 px-5">
+        <details className="mt-6 border border-border/60 px-5">
           <summary className="cursor-pointer py-4 font-medium">See exactly what each permission does</summary>
           <dl className="space-y-4 pb-5">
             {PERMISSIONS.map(([name, explanation]) => (

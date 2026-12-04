@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * "tj" ligature: the t and j share one crossbar, the j's hook tucks under the
- * t's tail, and the j's dot is the amber signal lamp. Keep in sync with
+ * t's tail, and the j's dot is the neon signal lamp. Keep in sync with
  * src/app/icon.svg.
  */
 export function BrandMark({ className }: { className?: string }) {

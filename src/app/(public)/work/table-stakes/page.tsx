@@ -37,7 +37,7 @@ export default function TableSensePage() {
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">In the app, choose Quick Deal to open the practice table. No account is needed for this path.</p>
       </header>
 
-      <figure className="my-10 overflow-hidden rounded-lg border border-border bg-card">
+      <figure className="my-10 overflow-hidden border border-border bg-card">
         <Image src="/projects/tablesense.jpg" alt="The hosted TableSense six-seat practice table with simulated chip stacks, fold history, and action controls" width={1420} height={1146} priority className="h-auto w-full" sizes="(max-width: 896px) 100vw, 848px" />
         <figcaption className="border-t border-border px-4 py-3 font-mono text-xs leading-relaxed text-muted-foreground">
           Actual GitHub Pages app capture, October 20, 2026. Six practice seats, simulated chips, and a recorded fold. This is the app, not illustrative poker artwork.

@@ -66,6 +66,13 @@ export default function TravosCasePage() {
         <p className="mt-4">This demonstration does not establish live-model reliability, interruption recovery, parallel worker isolation, unattended supervision, or production readiness. A person still has to choose acceptance criteria that represent a useful goal.</p>
       </section>
 
+      <section aria-labelledby="since-the-demo" className="panel mt-12 p-6 text-base leading-7 text-foreground/90 sm:p-8" data-accent="red">
+        <span className="panel-bar" aria-hidden="true" />
+        <h2 id="since-the-demo" className="label-mono accent-text">Since the demo · v0.1.0</h2>
+        <p className="mt-3">Governed execution v1 merged in November 2026, with 1,801 tests passing on Windows and Linux CI. Its first live run that month finished two parallel tasks and a synthesis on the happy path.</p>
+        <p className="mt-4 text-muted-foreground">The repo is private, and its own readiness check still says it is not ready for autonomy. Next is running more real missions before adding any learning features.</p>
+      </section>
+
       <section aria-labelledby="future-direction" className="mt-12 border-t border-[var(--rule-strong)] pt-8 text-base leading-7 text-foreground/90">
         <h2 id="future-direction" className="label-mono">Future direction</h2>
         <p className="mt-3">The longer-term idea is a model-agnostic harness that preserves useful context and lessons as workers change. Compounding learning and broader autonomous operation remain research and development goals. They are separate from the narrow behavior demonstrated above.</p>

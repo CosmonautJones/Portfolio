@@ -38,34 +38,36 @@ working artifact easier to inspect, or makes the portfolio more credible.
 
 ## Visual Identity
 
-The site borrows from engineering drawings, the artifacts of the manufacturing
-software Travis worked on for eight years.
+"Neon signal": a dark, retro-futurist industrial look. Think field equipment
+labels and arcade cabinet trim, not a terminal theme. Inspired by the palette
+energy of games like Arc Raiders, but with no borrowed logos, art or fonts.
 
-- **Signature:** a real portrait beside the introduction, with a compact crop on
-  phones. Keep selected work, the resume, and contact immediately accessible.
-  Playful character comes from the asymmetric portrait frame and working projects.
+- **Signature:** the real portrait. On phones it runs full bleed with the name
+  overlapping its faded bottom edge; on larger screens it blends into the page
+  with soft mask fades and a neon backlight. No badges or pills above the name.
 - **Logo:** a `tj` ligature. The t and j share one crossbar, and the j's dot is
-  a square amber signal lamp. `brand-mark.tsx` and `src/app/icon.svg` must match.
-- **Palette ("night blueprint"):** near-black teal ground `#070c0e`, panel
-  `#0e1719`, sage-white ink `#e6efec`, muted `#93a6a1` (light mode: `#f3f6f5`,
-  ink `#0b1416`). Two lamps with separate jobs: **phosphor cyan** `#6fe3e1`
-  (light `#0b7c80`) marks what you can act on: links, focus, live frames;
-  **amber signal** `#f0b04a` (light `#8f5205`) marks evidence and state only.
-  No gradients or glass. One glow is allowed: the soft phosphor edge on a live
-  featured panel (`.phosphor-edge`). Never neon, glitch, or typing effects.
-- **Blueprint details:** a faint drafting grid (`.blueprint-grid`) behind the hero
-  only; HUD corner brackets (`.hud-frame` + `HudCorners`) on live panels that
-  tighten in 120 ms on hover; telemetry readouts (`.telemetry`) carry real values
-  only, such as the build revision and coordinates.
-- **Featured build:** Cursor Buddy is pinned directly under the hero and at the
-  top of Projects (`CursorBuddySpotlight`). Swap it only when a newer flagship
-  ships.
+  the signal lamp (`--signal`). `brand-mark.tsx` and `src/app/icon.svg` must match.
+- **Palette:** near-black ground `#07090d`, panel `#0c1016`, warm ink `#ece9df`,
+  muted `#9aa3ae` (light mode: paper `#edeae1`, ink `#0d1117`). Three neons
+  with jobs: **blue** `#4cc9ff` for what you can act on (links, focus, primary
+  buttons), **green** `#5cf0a6` for live state and evidence (status, versions),
+  **red** `#ff5468` for emphasis and work in progress. Light mode uses deeper
+  inks (`#0066b8`, `#00804b`, `#c4122f`) and no glow. Body text is never neon.
+- **Tri-stripe:** the blue, green and red bar (`.tri-stripe`) is the signature
+  ornament. Use it under display headings and in the footer, never as decoration
+  inside body copy.
+- **Panels:** cards are `.panel` with one cut corner and a `data-accent` of
+  blue, green or red. A project card's accent follows its status. Square edges
+  everywhere else; no pills, no glass, no status dots.
+- **Honest status:** every project carries a status (Shipped, Beta, Playable,
+  Prototype, In progress, Experiment, Hackathon, Production work). Copy says
+  what exists today; plans are labelled as plans.
 - **Motion:** content is visible at load. Reveal motion is a short transform
-  under 300 ms, never an opacity fade from blank, and it is off for reduced motion.
-- **Type:** Archivo set expanded (`font-display`, 116%) for names and titles,
-  IBM Plex Sans for body and quiet sentence-case public labels; IBM Plex Mono for
-  data only, in sentence case.
-- **Surfaces:** rounded project cards and contact panels, pill navigation, and
-  open sections with generous spacing. Keep the footer quiet and structured;
-  the portrait and the featured build are the only bold moments.
-
+  under 300 ms, never an opacity fade from blank. Stripes draw in with
+  scroll-linked animation where supported. All of it is off for reduced motion.
+- **Type:** Saira (variable width, set wide) in caps for names, titles and
+  labels; IBM Plex Sans for body; IBM Plex Mono for data such as versions,
+  coordinates and dates.
+- **Featured build:** Cursor Buddy is pinned under the hero and at the top of
+  Projects (`CursorBuddySpotlight`). Its version label must match the newest
+  published release.

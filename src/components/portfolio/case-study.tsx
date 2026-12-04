@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Github, Play } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 export type CaseStudyGalleryItem = {
   src: string;
@@ -57,17 +56,18 @@ export function CaseStudy({
 
       <header className="mb-12">
         <p className="label-mono">Case study</p>
-        <h1 className="font-display mt-4 text-[clamp(2.2rem,5.5vw,3.75rem)] font-extrabold leading-[0.95] tracking-[-0.03em] text-foreground">
+        <h1 className="display-caps mt-4 text-[clamp(2.2rem,5.5vw,3.75rem)] text-foreground">
           {title}
         </h1>
+        <div className="tri-stripe mt-5" data-draw aria-hidden="true" />
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{lede}</p>
         {version ? (
-          <p className="mt-3 font-mono text-xs text-muted-foreground" data-version>
+          <p className="mt-3 font-mono text-xs text-[var(--signal)]" data-version>
             Version {version}
           </p>
         ) : null}
         {tags && tags.length > 0 ? (
-          <ul className="mt-6 flex flex-wrap gap-x-4 gap-y-1" aria-label="Stack">
+          <ul className="mt-6 flex flex-wrap gap-x-3 gap-y-1" aria-label="Stack">
             {tags.map((tag) => (
               <li
                 key={tag}
@@ -80,35 +80,27 @@ export function CaseStudy({
         ) : null}
         <div className="mt-8 flex flex-wrap gap-3">
           {playUrl ? (
-            <Button asChild className="h-11 rounded-md px-5">
-              <a href={playUrl} target="_blank" rel="noopener noreferrer">
-                <Play className="mr-2 h-4 w-4" />
+            <a className="btn-plate" href={playUrl} target="_blank" rel="noopener noreferrer">
+                <Play className="h-4 w-4" aria-hidden="true" />
                 {playLabel}
               </a>
-            </Button>
           ) : null}
           {githubUrl ? (
-            <Button asChild variant={playUrl ? "outline" : "default"} className="h-11 rounded-md px-5">
-              <a href={githubUrl} target="_blank" rel="noopener noreferrer">
-                <Github className="mr-2 h-4 w-4" />
+            <a className={playUrl ? "btn-outline" : "btn-plate"} href={githubUrl} target="_blank" rel="noopener noreferrer">
+                <Github className="h-4 w-4" aria-hidden="true" />
                 Read code
               </a>
-            </Button>
           ) : null}
           {downloadUrl ? (
-            <Button asChild variant="outline" className="h-11 rounded-md px-5">
-              <a href={downloadUrl} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="mr-2 h-4 w-4" />
+            <a className="btn-outline" href={downloadUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 {downloadLabel}
               </a>
-            </Button>
           ) : githubUrl && !playUrl ? (
-            <Button asChild variant="outline" className="h-11 rounded-md px-5">
-              <a href={`${githubUrl}#install`} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="mr-2 h-4 w-4" />
+            <a className="btn-outline" href={`${githubUrl}#install`} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 Install notes
               </a>
-            </Button>
           ) : null}
         </div>
       </header>
@@ -116,7 +108,7 @@ export function CaseStudy({
       {gallery && gallery.length > 0 ? (
         <figure className="mb-14 space-y-6">
           {gallery.map((shot) => (
-            <figure key={shot.src} className="overflow-hidden rounded-lg border border-border bg-black">
+            <figure key={shot.src} className="overflow-hidden border border-border bg-black">
               <div className="relative aspect-[16/9] w-full">
                 <Image
                   src={shot.src}
@@ -146,7 +138,7 @@ export function CaseStudy({
       </div>
 
       {installHint ? (
-        <aside className="mt-14 rounded-lg border border-[var(--rule-strong)] bg-card px-5 py-4">
+        <aside className="mt-14 border-l-2 border-[var(--neon-red)] bg-card px-5 py-4">
           <h2 className="label-mono">Install</h2>
           <pre className="mt-3 overflow-x-auto font-mono text-sm text-foreground">
             <code>{installHint}</code>
