@@ -217,7 +217,7 @@ export const PROJECTS: Project[] = [
     featured: false,
     proof: "Plain ES modules and Three.js with no build step. Ships, planets, adaptive music and a daily course are all generated in code. Physics run at a fixed 120 Hz, AI pilots fly with the same inputs a player has, and headless tests race every course, including 60 future daily runs, before a release. Online races need a relay server, which the copy hosted here doesn't have.",
     actionLabel: "Play Starwake",
-    version: "0.21.1",
+    version: "0.22.0",
     status: "Playable",
   },
   {
