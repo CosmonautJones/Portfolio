@@ -68,6 +68,13 @@ describe("cocktail data integrity", () => {
     }
   );
 
+  it.each(ALL_COCKTAILS.map((c) => [c.name, c]))(
+    "%s has a menu tagline",
+    (_name, cocktail) => {
+      expect((cocktail as Cocktail).tagline.length).toBeGreaterThan(0);
+    }
+  );
+
   it("glass configs have valid liquid ranges", () => {
     for (const [name, config] of Object.entries(GLASS_CONFIGS)) {
       expect(config.liquidTop).toBeLessThan(config.liquidBottom);

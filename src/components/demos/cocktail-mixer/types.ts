@@ -21,6 +21,8 @@ export type MixMethod = "shaken" | "stirred" | "built";
 
 export interface Cocktail {
   name: string;
+  /** One-line menu description. */
+  tagline: string;
   glass: GlassType;
   color: string;
   emoji: string;
@@ -29,6 +31,8 @@ export interface Cocktail {
   garnishType: GarnishType;
   method: MixMethod;
   instructions: string;
+  /** Carbonated drinks get a rising fizz loop once poured. */
+  fizzy?: boolean;
   isSecret?: boolean;
 }
 

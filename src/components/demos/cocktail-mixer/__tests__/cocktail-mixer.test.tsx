@@ -36,6 +36,7 @@ const MOTION_PROPS = new Set([
   "whileHover",
   "whileTap",
   "whileInView",
+  "whileFocus",
 ]);
 
 // Mock motion/react to render children immediately without animation
@@ -65,6 +66,8 @@ vi.mock("motion/react", () => {
   return {
     motion: motionProxy,
     useReducedMotion: () => false,
+    useMotionValue: () => ({ set: () => {}, get: () => 0 }),
+    useSpring: () => 0,
     AnimatePresence: ({
       children,
     }: {
@@ -143,6 +146,42 @@ describe("CocktailMixer component", () => {
     render(<CocktailMixer />);
 
     expect(screen.getByText("3 of 6 mixed")).toBeInTheDocument();
+  });
+
+  it("moves to the next drink from the recipe view", () => {
+    render(<CocktailMixer />);
+    fireEvent.click(screen.getByRole("button", { name: /Margarita/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Next drink/i }));
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Paloma" })
+    ).toBeInTheDocument();
+  });
+
+  it("offers a replay of the pour", () => {
+    render(<CocktailMixer />);
+    fireEvent.click(screen.getByRole("button", { name: /Margarita/i }));
+    expect(
+      screen.getByRole("button", { name: /Pour again/i })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Pour again/i }));
+    expect(screen.getByText("Ingredients")).toBeInTheDocument();
+  });
+
+  it("serves The Cosmonaut once all six house drinks are mixed", () => {
+    localStorage.setItem(
+      "cocktails_made",
+      JSON.stringify([
+        "Margarita",
+        "Paloma",
+        "Tequila Sunrise",
+        "Whiskey Sour",
+        "Old Fashioned",
+        "Salty Dog",
+      ])
+    );
+    render(<CocktailMixer />);
+    expect(screen.getByText("The Cosmonaut")).toBeInTheDocument();
+    expect(screen.getByText("6 of 6 mixed")).toBeInTheDocument();
   });
 
   it("shows method badge in recipe view", () => {

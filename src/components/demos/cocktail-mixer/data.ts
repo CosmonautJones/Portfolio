@@ -54,6 +54,7 @@ export const GLASS_CONFIGS: Record<string, GlassConfig> = {
 export const COCKTAILS: Cocktail[] = [
   {
     name: "Margarita",
+    tagline: "Bright, sharp and salted. The house standard.",
     glass: "margarita",
     color: "#a8d853",
     emoji: "\u{1F34B}",
@@ -70,11 +71,13 @@ export const COCKTAILS: Cocktail[] = [
   },
   {
     name: "Paloma",
+    tagline: "Grapefruit fizz over tequila. Mexico\u2019s real favorite.",
     glass: "highball",
     color: "#f5a0b0",
     emoji: "\u{1F338}",
     garnishType: "salt_grapefruit",
     method: "built",
+    fizzy: true,
     ingredients: [
       { name: "Tequila", amount: "2 oz", color: "#f5f0e1" },
       { name: "Grapefruit Soda", amount: "4 oz", color: "#f5a0b0" },
@@ -86,6 +89,7 @@ export const COCKTAILS: Cocktail[] = [
   },
   {
     name: "Tequila Sunrise",
+    tagline: "Grenadine sinks through orange like a slow dawn.",
     glass: "highball",
     color: "#ff6b35",
     emoji: "\u{1F305}",
@@ -102,6 +106,7 @@ export const COCKTAILS: Cocktail[] = [
   },
   {
     name: "Whiskey Sour",
+    tagline: "Bourbon, lemon and just enough sugar to behave.",
     glass: "coupe",
     color: "#f5d78e",
     emoji: "\u{1F943}",
@@ -118,6 +123,7 @@ export const COCKTAILS: Cocktail[] = [
   },
   {
     name: "Old Fashioned",
+    tagline: "Stirred, strong and patient. No shortcuts.",
     glass: "rocks",
     color: "#c47a2b",
     emoji: "\u{1F34A}",
@@ -134,6 +140,7 @@ export const COCKTAILS: Cocktail[] = [
   },
   {
     name: "Salty Dog",
+    tagline: "A greyhound with a salted collar.",
     glass: "highball",
     color: "#f4a460",
     emoji: "\u{1F415}",
@@ -151,6 +158,7 @@ export const COCKTAILS: Cocktail[] = [
 
 export const THE_COSMONAUT: Cocktail = {
   name: "The Cosmonaut",
+    tagline: "Raspberry and elderflower, served somewhere past the Kármán line.",
   glass: "coupe",
   color: "#8b5cf6",
   emoji: "\u{1F680}",
@@ -168,67 +176,36 @@ export const THE_COSMONAUT: Cocktail = {
     "Shake all ingredients vigorously with ice. Double strain into a chilled coupe glass. Float an edible flower and express a lemon twist.",
 };
 
-/* ─── Wave Path ─────────────────────────────────────────────────────── */
-
-function generateWavePath(width: number, amplitude: number): string {
-  let d = `M 0,${amplitude}`;
-  for (let x = 0; x <= width + 40; x += 4) {
-    const y = amplitude + Math.sin((x / 40) * Math.PI * 2) * amplitude;
-    d += ` L ${x},${y}`;
-  }
-  d += ` L ${width + 40},${amplitude * 4} L 0,${amplitude * 4} Z`;
-  return d;
-}
-
-export const WAVE_PATH = generateWavePath(200, 3);
-
-export const WAVE_STYLES = `
-@keyframes wave-drift {
-  from { transform: translateX(0); }
-  to { transform: translateX(-40px); }
-}
-@keyframes condensation-drip {
-  0% { opacity: 0.3; transform: translateY(0); }
-  70% { opacity: 0.5; }
-  100% { opacity: 0; transform: translateY(12px); }
-}
-@keyframes cosmonaut-glow {
-  0%, 100% { box-shadow: 0 0 8px #8b5cf640, 0 0 24px #8b5cf620; }
-  50% { box-shadow: 0 0 16px #8b5cf680, 0 0 40px #8b5cf640; }
-}
-`;
-
-/* ─── Decoration Data ───────────────────────────────────────────────── */
-
-export const BUBBLE_SETS = [
-  [
-    { dx: -20, dy: 0, r: 2.5 },
-    { dx: 10, dy: -4, r: 3 },
-    { dx: -5, dy: -2, r: 2 },
-    { dx: 22, dy: -6, r: 2.5 },
-  ],
-  [
-    { dx: 15, dy: 0, r: 3 },
-    { dx: -12, dy: -3, r: 2 },
-    { dx: 25, dy: -5, r: 2.5 },
-    { dx: -18, dy: -1, r: 2 },
-  ],
-  [
-    { dx: -8, dy: 0, r: 2 },
-    { dx: 18, dy: -2, r: 3 },
-    { dx: -25, dy: -4, r: 2.5 },
-    { dx: 5, dy: -6, r: 2 },
-  ],
-];
+/* ─── Ice ───────────────────────────────────────────────────────────── */
 
 export const ICE_POSITIONS = [
-  { dx: -25, dy: 0, angle: 12, w: 16, h: 13 },
-  { dx: 18, dy: 8, angle: -8, w: 14, h: 11 },
-  { dx: -5, dy: 4, angle: 22, w: 12, h: 10 },
+  { dx: -24, dy: -6, angle: 12, size: 22 },
+  { dx: 16, dy: 4, angle: -9, size: 20 },
+  { dx: -3, dy: 18, angle: 24, size: 18 },
 ];
 
-export const CONDENSATION_DROPS = [
-  { dx: -30, dy: 40, delay: 0 },
-  { dx: 28, dy: 60, delay: 1.2 },
-  { dx: -15, dy: 80, delay: 2.4 },
-];
+/* ─── Labels + measures ─────────────────────────────────────────────── */
+
+export const GLASS_LABELS: Record<string, string> = {
+  rocks: "Rocks glass",
+  coupe: "Coupe",
+  highball: "Highball",
+  margarita: "Margarita glass",
+};
+
+export const METHOD_STEPS: Record<string, string> = {
+  shaken: "Shake hard with ice",
+  stirred: "Stir until chilled",
+  built: "Build over ice",
+};
+
+/**
+ * Rough volume of a measure in ounces, for the jigger bars on the recipe
+ * ticket. Non-ounce measures get a small token volume so they still show.
+ */
+export function measureOunces(amount: string): number {
+  const match = amount.match(/([\d.]+)\s*oz/i);
+  if (match) return Number.parseFloat(match[1]);
+  if (/dash/i.test(amount)) return 0.15;
+  return 0.3;
+}

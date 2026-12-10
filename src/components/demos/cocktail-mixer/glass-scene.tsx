@@ -3,13 +3,48 @@
 import { useId, useRef } from "react";
 import type { Cocktail } from "./types";
 import { GLASS_CONFIGS, ICE_POSITIONS } from "./data";
-import { GlassSvg } from "./svg/glasses";
+import { GlassSvg, rimGeometry } from "./svg/glasses";
 import { GarnishOverlay } from "./svg/garnishes";
+import { finishStops, seeded, shade } from "./palette";
 import { useGSAP } from "./gsap-setup";
 import {
+  BOTTLE_TIP_X,
+  bottleTipY,
   buildPourTimeline,
+  iceRestY,
+  killPourTimeline,
+  liquidLevels,
   type PourSnapshot,
 } from "./pour-timeline";
+
+function wavePath(): string {
+  let top = "M -120,0";
+  for (let x = -120; x <= 320; x += 5) {
+    top += ` L ${x},${(Math.sin((x / 40) * Math.PI * 2) * 1.8).toFixed(2)}`;
+  }
+  return top;
+}
+
+const WAVE_TOP = wavePath();
+const WAVE_BAND = `${WAVE_TOP} L 320,7 L -120,7 Z`;
+
+/* Bottle drawn upright with the neck tip at (0,0); offset to the pour point. */
+function bottlePath(tx: number, ty: number): string {
+  const p = (x: number, y: number) => `${(tx + x).toFixed(1)},${(ty + y).toFixed(1)}`;
+  return [
+    `M ${p(-3.6, 3)}`,
+    `L ${p(-3.6, 20)}`,
+    `C ${p(-3.6, 27)} ${p(-12, 28)} ${p(-12, 36)}`,
+    `L ${p(-12, 84)}`,
+    `Q ${p(-12, 88)} ${p(-8, 88)}`,
+    `L ${p(8, 88)}`,
+    `Q ${p(12, 88)} ${p(12, 84)}`,
+    `L ${p(12, 36)}`,
+    `C ${p(12, 28)} ${p(3.6, 27)} ${p(3.6, 20)}`,
+    `L ${p(3.6, 3)}`,
+    "Z",
+  ].join(" ");
+}
 
 export function GlassScene({
   cocktail,
@@ -20,15 +55,35 @@ export function GlassScene({
   reducedMotion: boolean;
   onSnapshot: (snapshot: PourSnapshot) => void;
 }) {
-  const rawId = useId();
-  const clipId = `glass${rawId.replace(/:/g, "")}`;
+  const id = useId().replace(/:/g, "");
   const rootRef = useRef<SVGSVGElement>(null);
-  const config = GLASS_CONFIGS[cocktail.glass];
-  const totalHeight = config.liquidBottom - config.liquidTop;
-  const layerHeight = totalHeight / cocktail.ingredients.length;
-  const iceCenterY = (config.liquidTop + config.liquidBottom) / 2;
   const onSnapshotRef = useRef(onSnapshot);
   onSnapshotRef.current = onSnapshot;
+
+  const config = GLASS_CONFIGS[cocktail.glass];
+  const { tops, floor, surface } = liquidLevels(cocktail);
+  const rim = rimGeometry(cocktail.glass);
+  const tipX = BOTTLE_TIP_X;
+  const tipY = bottleTipY(cocktail);
+  const baseMatch = config.base.match(/M[\d.]+,([\d.]+)/);
+  const baseY = baseMatch ? Number.parseFloat(baseMatch[1]) : 262;
+  const stops = finishStops(cocktail);
+  const depth = config.liquidBottom - surface;
+  const swirlCy = surface + depth * 0.5;
+  const swirlR = Math.min(26, depth / 2.1);
+
+  const swirlD = (() => {
+    let d = "";
+    for (let s = 0; s <= 60; s++) {
+      const t = s / 60;
+      const angle = t * Math.PI * 4.2;
+      const r = swirlR * (0.15 + t * 0.85);
+      const x = 100 + Math.cos(angle) * r;
+      const y = swirlCy + Math.sin(angle) * r * 0.42;
+      d += `${s === 0 ? "M" : " L"} ${x.toFixed(1)},${y.toFixed(1)}`;
+    }
+    return d;
+  })();
 
   useGSAP(
     () => {
@@ -37,180 +92,381 @@ export function GlassScene({
       const timeline = buildPourTimeline({
         root,
         cocktail,
-        reducedMotion: Boolean(reducedMotion),
+        reducedMotion,
         onSnapshot: (snapshot) => onSnapshotRef.current(snapshot),
       });
-      return () => {
-        timeline.kill();
-      };
+      return () => killPourTimeline(timeline);
     },
-    {
-      dependencies: [cocktail.name, reducedMotion],
-      revertOnUpdate: true,
-    }
+    { dependencies: [cocktail.name, reducedMotion], revertOnUpdate: true }
   );
 
-  return (
-    <div className="flex flex-col items-center gap-4">
-      <svg
-        ref={rootRef}
-        viewBox="0 0 200 300"
-        width={200}
-        height={300}
-        className="overflow-visible"
-        data-testid="glass-scene"
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <path d={config.clip} />
-          </clipPath>
-        </defs>
+  const label = `${cocktail.name} being poured into a ${cocktail.glass} glass`;
 
-        <g data-pour="glass">
-          <g clipPath={`url(#${clipId})`}>
-            {cocktail.ingredients.map((ing, i) => {
-              const layerBottom = config.liquidBottom - i * layerHeight;
-              return (
+  return (
+    <svg
+      ref={rootRef}
+      viewBox="-70 -80 340 380"
+      className="h-auto w-full max-w-[400px] overflow-visible"
+      role="img"
+      aria-label={label}
+      data-testid="glass-scene"
+    >
+      <defs>
+        <clipPath id={`clip${id}`}>
+          <path d={config.clip} />
+        </clipPath>
+        <filter
+          id={`soft${id}`}
+          filterUnits="userSpaceOnUse"
+          x={-40}
+          y={-40}
+          width={280}
+          height={360}
+        >
+          <feGaussianBlur stdDeviation="0 2.6" />
+        </filter>
+        {cocktail.ingredients.map((ing, i) => (
+          <linearGradient key={ing.name} id={`layer${id}-${i}`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stopColor={shade(ing.color, -0.18)} />
+            <stop offset="100%" stopColor={shade(ing.color, 0.12)} />
+          </linearGradient>
+        ))}
+        <linearGradient
+          id={`mix${id}`}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1={config.liquidBottom}
+          x2="0"
+          y2={surface}
+        >
+          {stops.map((color, i) => (
+            <stop key={i} offset={`${(i / (stops.length - 1)) * 100}%`} stopColor={color} />
+          ))}
+        </linearGradient>
+        <radialGradient id={`glow${id}`}>
+          <stop offset="0%" stopColor={cocktail.color} stopOpacity={0.9} />
+          <stop offset="55%" stopColor={cocktail.color} stopOpacity={0.25} />
+          <stop offset="100%" stopColor={cocktail.color} stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id={`halo${id}`}>
+          <stop offset="0%" stopColor={cocktail.color} stopOpacity={0.35} />
+          <stop offset="100%" stopColor={cocktail.color} stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id={`glint${id}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity={0} />
+          <stop offset="50%" stopColor="#ffffff" stopOpacity={0.45} />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
+        </linearGradient>
+        <linearGradient id={`bar${id}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#e8f6ff" stopOpacity={0} />
+          <stop offset="50%" stopColor="#e8f6ff" stopOpacity={0.3} />
+          <stop offset="100%" stopColor="#e8f6ff" stopOpacity={0} />
+        </linearGradient>
+        <linearGradient id={`bottle${id}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#2b3a35" stopOpacity={0.95} />
+          <stop offset="30%" stopColor="#4f6a60" stopOpacity={0.7} />
+          <stop offset="100%" stopColor="#1a2420" stopOpacity={0.95} />
+        </linearGradient>
+        <linearGradient id={`ice${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#f4fbff" stopOpacity={0.75} />
+          <stop offset="55%" stopColor="#cfe8ff" stopOpacity={0.28} />
+          <stop offset="100%" stopColor="#9ccfff" stopOpacity={0.4} />
+        </linearGradient>
+      </defs>
+
+      {/* Backlight + bar-top glow */}
+      <ellipse
+        data-pour="halo"
+        cx={100}
+        cy={(rim.y + baseY) / 2}
+        rx={150}
+        ry={160}
+        fill={`url(#halo${id})`}
+        opacity={0}
+      />
+      <ellipse
+        data-pour="glow"
+        cx={100}
+        cy={baseY + 3}
+        rx={110}
+        ry={14}
+        fill={`url(#glow${id})`}
+        opacity={0.08}
+      />
+      <line
+        x1={-70}
+        x2={270}
+        y1={baseY + 2}
+        y2={baseY + 2}
+        stroke={`url(#bar${id})`}
+        strokeWidth={1}
+      />
+      <ellipse cx={100} cy={baseY + 1} rx={42} ry={3.5} fill="#000000" opacity={0.55} />
+
+      <g data-pour="glass">
+        <g clipPath={`url(#clip${id})`}>
+          <g filter={`url(#soft${id})`}>
+            {/* Drawn top layer first so lower layers paint over its tail. */}
+            {cocktail.ingredients
+              .map((ing, i) => ({ ing, i }))
+              .reverse()
+              .map(({ ing, i }) => (
                 <rect
                   key={ing.name}
                   data-pour={`liquid-${i}`}
-                  x={0}
-                  width={200}
-                  y={layerBottom}
-                  height={0}
-                  fill={ing.color}
+                  x={-20}
+                  width={240}
+                  y={reducedMotion ? tops[i] : floor}
+                  height={reducedMotion ? floor - tops[i] : 0}
+                  fill={`url(#layer${id}-${i})`}
                 />
-              );
-            })}
-            <path
-              data-pour="wave"
-              d="M 0,3 L 240,3 L 240,12 L 0,12 Z"
-              fill={cocktail.ingredients[0]?.color ?? "#fff"}
+              ))}
+          </g>
+          <rect
+            data-pour="mix"
+            x={-20}
+            width={240}
+            y={surface}
+            height={floor - surface}
+            fill={`url(#mix${id})`}
+            opacity={0}
+          />
+
+          {cocktail.isSecret &&
+            Array.from({ length: 16 }, (_, i) => (
+              <circle
+                key={`star-${i}`}
+                data-pour="star"
+                cx={rim.x1 + 22 + seeded(i) * (rim.x2 - rim.x1 - 44)}
+                cy={surface + 6 + seeded(i + 20) * depth * 0.62}
+                r={0.6 + seeded(i + 40) * 1.1}
+                fill="#ffffff"
+                opacity={0}
+              />
+            ))}
+
+          {cocktail.fizzy &&
+            Array.from({ length: 12 }, (_, i) => (
+              <circle
+                key={`fizz-${i}`}
+                data-pour="fizz"
+                cx={rim.x1 + 16 + seeded(i + 7) * (rim.x2 - rim.x1 - 32)}
+                cy={config.liquidBottom - 4}
+                r={0.8 + seeded(i + 11) * 1}
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth={0.6}
+                opacity={0}
+              />
+            ))}
+
+          <path
+            data-pour="swirl"
+            data-origin={`100 ${swirlCy.toFixed(1)}`}
+            d={swirlD}
+            fill="none"
+            stroke={shade(cocktail.color, 0.45)}
+            strokeWidth={1.6}
+            strokeLinecap="round"
+            opacity={0}
+          />
+
+          <g data-pour="wave" fill={cocktail.ingredients[0]?.color ?? "#ffffff"} opacity={0}>
+            <path d={WAVE_BAND} />
+            <path d={WAVE_TOP} fill="none" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={0.9} />
+          </g>
+
+          <rect
+            data-pour="glint"
+            x={0}
+            y={-20}
+            width={34}
+            height={340}
+            fill={`url(#glint${id})`}
+            transform="skewX(-18)"
+            opacity={0.8}
+          />
+        </g>
+
+        {config.hasIce &&
+          ICE_POSITIONS.map((ice, i) => (
+            <g
+              key={`ice-${i}`}
+              data-pour="ice"
+              transform={`translate(0 ${iceRestY(cocktail, i)})`}
               opacity={0}
+            >
+              <g transform={`translate(${100 + ice.dx} 0) rotate(${ice.angle})`}>
+                <rect
+                  x={-ice.size / 2}
+                  y={-ice.size / 2}
+                  width={ice.size}
+                  height={ice.size}
+                  rx={3.5}
+                  fill={`url(#ice${id})`}
+                  stroke="#ffffff"
+                  strokeOpacity={0.55}
+                  strokeWidth={0.8}
+                />
+                <path
+                  d={`M ${-ice.size / 2 + 3},${-ice.size / 2 + 5} L ${-ice.size / 2 + 3},${ice.size / 2 - 6}`}
+                  stroke="#ffffff"
+                  strokeOpacity={0.7}
+                  strokeWidth={1.2}
+                  strokeLinecap="round"
+                />
+                <rect
+                  x={-ice.size / 2 + 5}
+                  y={-ice.size / 2 + 5}
+                  width={ice.size - 10}
+                  height={ice.size - 10}
+                  rx={2}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeOpacity={0.2}
+                  strokeWidth={0.6}
+                />
+              </g>
+            </g>
+          ))}
+
+        <GlassSvg glass={cocktail.glass} />
+
+        {cocktail.method === "stirred" && (
+          <g data-pour="spoon" opacity={0}>
+            <line
+              x1={86}
+              y1={rim.y - 64}
+              x2={90}
+              y2={config.liquidBottom - 14}
+              stroke="#d9dee6"
+              strokeWidth={2.2}
+              strokeLinecap="round"
             />
-          </g>
-
-          {config.hasIce
-            ? ICE_POSITIONS.map((ice, i) => {
-                const cx = 100 + ice.dx;
-                const cy = iceCenterY + ice.dy;
-                const w = ice.w;
-                const h = ice.h;
-                const topFace = `${cx},${cy - h / 2} ${cx + w / 2},${cy - h / 4} ${cx},${cy} ${cx - w / 2},${cy - h / 4}`;
-                const leftFace = `${cx - w / 2},${cy - h / 4} ${cx},${cy} ${cx},${cy + h / 2} ${cx - w / 2},${cy + h / 4}`;
-                const rightFace = `${cx + w / 2},${cy - h / 4} ${cx},${cy} ${cx},${cy + h / 2} ${cx + w / 2},${cy + h / 4}`;
-                return (
-                  <g
-                    key={`ice-${i}`}
-                    data-pour="ice"
-                    transform={`rotate(${ice.angle}, ${cx}, ${cy})`}
-                    opacity={0}
-                  >
-                    <polygon
-                      points={topFace}
-                      fill="rgba(200, 225, 255, 0.3)"
-                      stroke="rgba(200, 225, 255, 0.15)"
-                      strokeWidth={0.3}
-                    />
-                    <polygon
-                      points={leftFace}
-                      fill="rgba(180, 210, 245, 0.2)"
-                      stroke="rgba(200, 225, 255, 0.1)"
-                      strokeWidth={0.3}
-                    />
-                    <polygon
-                      points={rightFace}
-                      fill="rgba(160, 195, 235, 0.15)"
-                      stroke="rgba(200, 225, 255, 0.08)"
-                      strokeWidth={0.3}
-                    />
-                  </g>
-                );
-              })
-            : null}
-
-          <GlassSvg glass={cocktail.glass} />
-
-          <g data-pour="garnish" opacity={0}>
-            <GarnishOverlay
-              type={cocktail.garnishType}
-              glass={cocktail.glass}
-              visible
+            <line
+              x1={86.6}
+              y1={rim.y - 40}
+              x2={89}
+              y2={rim.y + 30}
+              stroke="#8a94a3"
+              strokeWidth={2.2}
+              strokeDasharray="1.6 2.2"
             />
+            <circle cx={86} cy={rim.y - 66} r={3.4} fill="#d9dee6" />
+            <ellipse cx={90} cy={config.liquidBottom - 12} rx={3.2} ry={5} fill="#d9dee6" />
           </g>
-        </g>
+        )}
 
-        <g data-pour="bottle" opacity={0}>
-          <rect
-            data-pour="bottle-body"
-            x={92}
-            y={config.liquidTop - 55}
-            width={16}
-            height={28}
-            rx={2}
-            fill={cocktail.ingredients[0]?.color ?? "#fff"}
-            fillOpacity={0.35}
-            stroke={cocktail.ingredients[0]?.color ?? "#fff"}
-            strokeOpacity={0.45}
-            strokeWidth={1}
-          />
-          <rect
-            x={96}
-            y={config.liquidTop - 67}
-            width={8}
-            height={14}
-            rx={1.5}
-            fill={cocktail.ingredients[0]?.color ?? "#fff"}
-            fillOpacity={0.2}
-            stroke={cocktail.ingredients[0]?.color ?? "#fff"}
-            strokeOpacity={0.3}
-            strokeWidth={0.8}
-          />
+        <g data-pour="garnish" opacity={reducedMotion ? 1 : 0}>
+          <GarnishOverlay type={cocktail.garnishType} glass={cocktail.glass} />
         </g>
+      </g>
 
-        <path
-          data-pour="stream"
-          d={`M 100,${config.liquidTop - 25} Q 102,${config.liquidTop + 20} 100,${config.liquidTop + 40}`}
-          stroke={cocktail.ingredients[0]?.color ?? "#fff"}
-          strokeWidth={3}
-          strokeLinecap="round"
-          fill="none"
+      {/* Served pulse */}
+      <ellipse
+        data-pour="burst"
+        cx={100}
+        cy={rim.y}
+        rx={rim.rx + 6}
+        ry={Math.max(6, rim.rx * 0.12)}
+        fill="none"
+        stroke={cocktail.color}
+        strokeWidth={1.6}
+        opacity={0}
+      />
+      {Array.from({ length: 10 }, (_, i) => (
+        <circle
+          key={`spark-${i}`}
+          data-pour="spark"
+          cx={rim.x1 + 8 + (i / 9) * (rim.x2 - rim.x1 - 16)}
+          cy={rim.y}
+          r={i % 3 === 0 ? 1.6 : 1.1}
+          fill={i % 2 ? "#ffffff" : shade(cocktail.color, 0.3)}
           opacity={0}
         />
+      ))}
 
-        {[
-          { dx: -6, dy: 8 },
-          { dx: 5, dy: 4 },
-          { dx: -2, dy: 12 },
-        ].map((dot, i) => (
-          <circle
-            key={`splash-${i}`}
-            data-pour="splash"
-            cx={100 + dot.dx}
-            cy={config.liquidTop + 50 + dot.dy}
-            r={1.6}
-            fill={cocktail.ingredients[0]?.color ?? "#fff"}
-            opacity={0}
-          />
-        ))}
+      {/* Bottle */}
+      <g data-pour="bottle" opacity={0}>
+        <g transform={`translate(${tipX} ${tipY}) scale(1.45) translate(${-tipX} ${-tipY})`}>
+        <path
+          d={bottlePath(tipX, tipY)}
+          fill={`url(#bottle${id})`}
+          stroke="#e8f6ff"
+          strokeOpacity={0.45}
+          strokeWidth={1}
+        />
+        <rect
+          data-pour="bottle-body"
+          x={tipX - 10.5}
+          y={tipY + 46}
+          width={21}
+          height={40}
+          rx={2}
+          fill={cocktail.ingredients[0]?.color ?? "#ffffff"}
+          fillOpacity={0.75}
+        />
+        <rect x={tipX - 12} y={tipY + 52} width={24} height={20} fill="#f2ede1" fillOpacity={0.92} />
+        <rect x={tipX - 12} y={tipY + 58} width={24} height={2.4} fill="#ff5468" />
+        <rect x={tipX - 8} y={tipY + 63} width={16} height={1.2} fill="#1a2420" fillOpacity={0.45} />
+        <rect x={tipX - 8} y={tipY + 66} width={11} height={1.2} fill="#1a2420" fillOpacity={0.45} />
+        <rect x={tipX - 4.8} y={tipY + 1} width={9.6} height={4.4} rx={1} fill="#c9a24a" />
+        <path
+          d={`M ${tipX - 8},${tipY + 38} L ${tipX - 8},${tipY + 82}`}
+          stroke="#ffffff"
+          strokeOpacity={0.35}
+          strokeWidth={1.6}
+          strokeLinecap="round"
+        />
+        </g>
+      </g>
 
-        {[
-          { dx: -18, r: 2.4 },
-          { dx: 8, r: 3 },
-          { dx: -4, r: 2 },
-          { dx: 20, r: 2.5 },
-        ].map((bubble, i) => (
-          <circle
-            key={`bubble-${i}`}
-            data-pour="bubble"
-            cx={100 + bubble.dx}
-            cy={config.liquidBottom - 24}
-            r={bubble.r}
-            fill="rgba(255,255,255,0.35)"
-            opacity={0}
-          />
-        ))}
-      </svg>
-    </div>
+      {/* Stream */}
+      <path
+        data-pour="stream"
+        d={`M ${tipX - 1},${tipY + 2} L ${tipX - 6},${config.liquidBottom}`}
+        stroke={cocktail.ingredients[0]?.color ?? "#ffffff"}
+        strokeWidth={2.4}
+        strokeLinecap="round"
+        fill="none"
+        opacity={0}
+      />
+      <path
+        data-pour="stream-hi"
+        d={`M ${tipX - 1},${tipY + 2} L ${tipX - 6},${config.liquidBottom}`}
+        stroke="#ffffff"
+        strokeWidth={0.8}
+        strokeLinecap="round"
+        fill="none"
+        opacity={0}
+        transform="translate(-0.6 0)"
+      />
+
+      {Array.from({ length: 5 }, (_, i) => (
+        <circle
+          key={`splash-${i}`}
+          data-pour="splash"
+          cx={tipX - 6}
+          cy={config.liquidBottom}
+          r={i % 2 ? 1.3 : 1.8}
+          fill={cocktail.ingredients[0]?.color ?? "#ffffff"}
+          opacity={0}
+        />
+      ))}
+      {Array.from({ length: 5 }, (_, i) => (
+        <circle
+          key={`bubble-${i}`}
+          data-pour="bubble"
+          cx={100}
+          cy={config.liquidBottom}
+          r={1.4 + (i % 3) * 0.5}
+          fill="none"
+          stroke="#ffffff"
+          strokeOpacity={0.8}
+          strokeWidth={0.7}
+          opacity={0}
+        />
+      ))}
+    </svg>
   );
 }

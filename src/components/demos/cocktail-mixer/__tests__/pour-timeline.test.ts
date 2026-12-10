@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { COCKTAILS, THE_COSMONAUT } from "../data";
 import {
   buildPourTimeline,
+  killPourTimeline,
   pourDuration,
   type PourSnapshot,
 } from "../pour-timeline";
@@ -119,23 +120,33 @@ describe("buildPourTimeline", () => {
     expect(snapshots[0]).toEqual({
       pouredCount: 0,
       activePour: null,
+      phase: "prep",
       allDone: false,
     });
     timeline.kill();
     root.remove();
   });
 
-  it("finishes a three-ingredient recipe in under 3.5 seconds", () => {
+  it("serves a three-ingredient recipe in under 5 seconds", () => {
     const margarita = COCKTAILS[0];
     expect(margarita.ingredients).toHaveLength(3);
     const { snapshots, duration } = collectSnapshots(margarita);
-    expect(duration).toBeLessThan(3.5);
-    expect(pourDuration(3)).toBeLessThan(3.5);
+    expect(duration).toBeLessThan(5);
+    expect(pourDuration(3, "stirred", true)).toBeLessThan(5.5);
     expect(snapshots.at(-1)).toEqual({
       pouredCount: 3,
       activePour: null,
+      phase: "done",
       allDone: true,
     });
+  });
+
+  it("walks through pour, mix and garnish phases in order", () => {
+    const { snapshots } = collectSnapshots(COCKTAILS[0]);
+    const phases = snapshots
+      .map((s) => s.phase)
+      .filter((phase, i, all) => phase !== all[i - 1]);
+    expect(phases).toEqual(["prep", "pour", "mix", "garnish", "done"]);
   });
 
   it("emits a snapshot when the first pour starts", () => {
@@ -151,7 +162,7 @@ describe("buildPourTimeline", () => {
     const { snapshots, duration } = collectSnapshots(margarita, true);
     expect(duration).toBe(0);
     expect(snapshots).toEqual([
-      { pouredCount: 3, activePour: null, allDone: true },
+      { pouredCount: 3, activePour: null, phase: "done", allDone: true },
     ]);
   });
 
@@ -186,7 +197,24 @@ describe("buildPourTimeline", () => {
     shakenRoot.remove();
   });
 
-  it("kills without throwing", () => {
+  it("drives a bar spoon for stirred drinks", () => {
+    const oldFashioned = COCKTAILS.find((c) => c.method === "stirred")!;
+    const root = mountRoot(oldFashioned.ingredients.length);
+    const spoon = svgEl("g");
+    spoon.setAttribute("data-pour", "spoon");
+    root.append(spoon);
+    const timeline = buildPourTimeline({
+      root,
+      cocktail: oldFashioned,
+      reducedMotion: false,
+      onSnapshot: vi.fn(),
+    });
+    expect(timeline.getTweensOf(spoon).length).toBeGreaterThan(0);
+    killPourTimeline(timeline);
+    root.remove();
+  });
+
+  it("kills the show and its ambient loop without throwing", () => {
     const root = mountRoot(THE_COSMONAUT.ingredients.length);
     const timeline = buildPourTimeline({
       root,
@@ -194,7 +222,10 @@ describe("buildPourTimeline", () => {
       reducedMotion: false,
       onSnapshot: vi.fn(),
     });
-    expect(() => timeline.kill()).not.toThrow();
+    timeline.progress(1);
+    const ambient = (timeline.data as { ambient: gsap.core.Timeline }).ambient;
+    expect(ambient.isActive() || ambient.paused() === false).toBe(true);
+    expect(() => killPourTimeline(timeline)).not.toThrow();
     root.remove();
   });
 });
