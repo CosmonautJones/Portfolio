@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import React, { forwardRef, createElement, Fragment } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { CocktailMixer } from "../index";
 
 // Mock visitor context
@@ -54,11 +54,15 @@ vi.mock("motion/react", () => {
     });
   }
 
+  // Cache per tag so component identity is stable across renders, like the
+  // real library; a fresh type each render would remount every motion node.
+  const cache = new Map<string, ReturnType<typeof createMotionComponent>>();
   const motionProxy = new Proxy(
     {},
     {
       get(_target: Record<string, unknown>, prop: string) {
-        return createMotionComponent(prop);
+        if (!cache.has(prop)) cache.set(prop, createMotionComponent(prop));
+        return cache.get(prop);
       },
     }
   );
@@ -186,10 +190,24 @@ describe("CocktailMixer component", () => {
 
   it("shows method badge in recipe view", () => {
     render(<CocktailMixer />);
+    fireEvent.click(screen.getByRole("button", { name: /Margarita/i }));
+    const ticket = screen
+      .getByRole("heading", { level: 2, name: "Margarita" })
+      .closest("div")!;
+    expect(within(ticket).getByText("shaken")).toBeInTheDocument();
+  });
 
-    const margaritaBtn = screen.getByRole("button", { name: /Margarita/i });
-    fireEvent.click(margaritaBtn);
+  it("hides the menu while a drink is showing, then brings it back", () => {
+    render(<CocktailMixer />);
+    const card = screen.getByRole("button", { name: /Margarita/i });
+    fireEvent.click(card);
+    // Kept mounted (no teardown cost), just hidden from view and a11y.
+    expect(card).toBeInTheDocument();
+    expect(card.closest("[hidden]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /Margarita/i })).toBeNull();
 
-    expect(screen.getByText("shaken")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Back to drinks"));
+    expect(card.closest("[hidden]")).toBeNull();
+    expect(screen.getByRole("button", { name: /Margarita/i })).toBe(card);
   });
 });

@@ -29,16 +29,27 @@ function timeToY(spoutY: number, y: number): number {
   return (-VY + Math.sqrt(VY * VY + 2 * GRAVITY * drop)) / GRAVITY;
 }
 
+/**
+ * Pours default to the left (a bottle tipped from the right). Pass
+ * `mirror = -1` for a vessel tipped from the left, pouring to the right.
+ */
+export type PourSide = 1 | -1;
+
 /** Where the stream's center crosses a given height. */
-export function streamXAt(spoutX: number, spoutY: number, y: number): number {
-  return spoutX + VX * timeToY(spoutY, y);
+export function streamXAt(
+  spoutX: number,
+  spoutY: number,
+  y: number,
+  mirror: PourSide = 1
+): number {
+  return spoutX + VX * mirror * timeToY(spoutY, y);
 }
 
-function centerAt(spoutX: number, spoutY: number, t: number) {
+function centerAt(spoutX: number, spoutY: number, t: number, mirror: PourSide) {
   return {
-    x: spoutX + VX * t,
+    x: spoutX + VX * mirror * t,
     y: spoutY + VY * t + 0.5 * GRAVITY * t * t,
-    tx: VX,
+    tx: VX * mirror,
     ty: VY + GRAVITY * t,
   };
 }
@@ -53,7 +64,8 @@ function ribbon(
   floorY: number,
   phase: number,
   widthAt: (frac: number) => number,
-  offsetAt: (frac: number, width: number) => number
+  offsetAt: (frac: number, width: number) => number,
+  mirror: PourSide
 ): string {
   const tEnd = timeToY(spoutY, floorY);
   const left: string[] = [];
@@ -61,7 +73,7 @@ function ribbon(
 
   for (let i = 0; i <= SAMPLES; i++) {
     const frac = i / SAMPLES;
-    const c = centerAt(spoutX, spoutY, tEnd * frac);
+    const c = centerAt(spoutX, spoutY, tEnd * frac, mirror);
     const len = Math.hypot(c.tx, c.ty) || 1;
     // Unit normal, pointing to the stream's left (the viewer's left as it falls).
     const nx = c.ty / len;
@@ -81,7 +93,8 @@ export function streamPath(
   spoutX: number,
   spoutY: number,
   floorY: number,
-  phase = 0
+  phase = 0,
+  mirror: PourSide = 1
 ): string {
   return ribbon(
     spoutX,
@@ -89,7 +102,8 @@ export function streamPath(
     floorY,
     phase,
     (frac) => 2.1 + 3.3 * Math.pow(1 - frac, 1.6),
-    () => 0
+    () => 0,
+    mirror
   );
 }
 
@@ -98,7 +112,8 @@ export function streamHighlightPath(
   spoutX: number,
   spoutY: number,
   floorY: number,
-  phase = 0
+  phase = 0,
+  mirror: PourSide = 1
 ): string {
   return ribbon(
     spoutX,
@@ -106,6 +121,8 @@ export function streamHighlightPath(
     floorY,
     phase,
     (frac) => 0.45 + 0.7 * Math.pow(1 - frac, 1.4),
-    (frac) => (2.1 + 3.3 * Math.pow(1 - frac, 1.6)) * 0.22
+    // Keep the highlight on the stream's upper (lit) side either way round.
+    (frac) => (2.1 + 3.3 * Math.pow(1 - frac, 1.6)) * 0.22 * mirror,
+    mirror
   );
 }

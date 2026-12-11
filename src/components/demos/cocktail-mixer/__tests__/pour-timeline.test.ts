@@ -2,11 +2,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { COCKTAILS, THE_COSMONAUT } from "../data";
 import {
-  BOTTLE_TIP_X as bottleTipX,
-  bottleTipY,
   buildPourTimeline,
   killPourTimeline,
   liquidLevels,
+  pourPoint,
+  strainLip,
+  tinRest,
   pourDuration,
   type PourSnapshot,
 } from "../pour-timeline";
@@ -80,6 +81,17 @@ function mountRoot(ingredientCount: number): SVGSVGElement {
     root.append(bubble);
   }
 
+  const tin = svgEl("g");
+  tin.setAttribute("data-pour", "tin");
+  const cap = svgEl("g");
+  cap.setAttribute("data-pour", "tin-cap");
+  tin.append(cap);
+  root.append(tin);
+
+  const mix = svgEl("rect");
+  mix.setAttribute("data-pour", "mix");
+  glass.append(mix);
+
   document.body.append(root);
   return root;
 }
@@ -130,11 +142,11 @@ describe("buildPourTimeline", () => {
     root.remove();
   });
 
-  it("serves a three-ingredient recipe in under 5.5 seconds", () => {
+  it("serves a three-ingredient shaken recipe in under 7 seconds", () => {
     const margarita = COCKTAILS[0];
     expect(margarita.ingredients).toHaveLength(3);
     const { snapshots, duration } = collectSnapshots(margarita);
-    expect(duration).toBeLessThan(5.5);
+    expect(duration).toBeLessThan(7);
     expect(pourDuration(3, "stirred", true)).toBeLessThan(6);
     expect(snapshots.at(-1)).toEqual({
       pouredCount: 3,
@@ -144,12 +156,13 @@ describe("buildPourTimeline", () => {
     });
   });
 
-  it("walks through pour, mix and garnish phases in order", () => {
-    const { snapshots } = collectSnapshots(COCKTAILS[0]);
-    const phases = snapshots
-      .map((s) => s.phase)
-      .filter((phase, i, all) => phase !== all[i - 1]);
-    expect(phases).toEqual(["prep", "pour", "mix", "garnish", "done"]);
+  it("walks through the phases in order, straining shaken drinks", () => {
+    const phasesOf = (name: string) =>
+      collectSnapshots(COCKTAILS.find((c) => c.name === name)!)
+        .snapshots.map((s) => s.phase)
+        .filter((phase, i, all) => phase !== all[i - 1]);
+    expect(phasesOf("Margarita")).toEqual(["prep", "pour", "mix", "strain", "garnish", "done"]);
+    expect(phasesOf("Old Fashioned")).toEqual(["prep", "pour", "mix", "garnish", "done"]);
   });
 
   it("emits a snapshot when the first pour starts", () => {
@@ -169,39 +182,57 @@ describe("buildPourTimeline", () => {
     ]);
   });
 
-  it("keeps built drinks still and shakes shaken drinks", () => {
-    const paloma = COCKTAILS.find((c) => c.method === "built");
-    const margarita = COCKTAILS.find((c) => c.method === "shaken");
-    expect(paloma).toBeTruthy();
-    expect(margarita).toBeTruthy();
+  it("shakes in the tin, never the serving glass", () => {
+    const paloma = COCKTAILS.find((c) => c.method === "built")!;
+    const margarita = COCKTAILS.find((c) => c.method === "shaken")!;
 
-    const builtRoot = mountRoot(paloma!.ingredients.length);
-    const shakenRoot = mountRoot(margarita!.ingredients.length);
+    const builtRoot = mountRoot(paloma.ingredients.length);
+    const shakenRoot = mountRoot(margarita.ingredients.length);
     const built = buildPourTimeline({
       root: builtRoot,
-      cocktail: paloma!,
+      cocktail: paloma,
       reducedMotion: false,
       onSnapshot: vi.fn(),
     });
     const shaken = buildPourTimeline({
       root: shakenRoot,
-      cocktail: margarita!,
+      cocktail: margarita,
       reducedMotion: false,
       onSnapshot: vi.fn(),
     });
 
-    expect(shaken.getTweensOf('[data-pour="glass"]').length).toBeGreaterThan(
-      built.getTweensOf('[data-pour="glass"]').length
-    );
+    expect(shaken.getTweensOf(shakenRoot.querySelector('[data-pour="glass"]')!)).toHaveLength(0);
+    expect(built.getTweensOf(builtRoot.querySelector('[data-pour="glass"]')!)).toHaveLength(0);
+    // The cobbler cap goes on and comes off around the shake.
+    expect(shaken.getTweensOf(shakenRoot.querySelector('[data-pour="tin-cap"]')!).length).toBe(2);
 
-    built.kill();
-    shaken.kill();
+    // Mid-shake the tin is up off the bar and tilted.
+    shaken.seek(shaken.labels["mix"] + 0.9, false);
+    const tinTransform = shakenRoot.querySelector('[data-pour="tin"]')!.getAttribute("transform")!;
+    const [, , ty] = tinTransform.match(/translate\(([-\d.]+) ([-\d.]+)\)/)!.map(Number);
+    expect(ty).toBeLessThan(tinRest(margarita).y - 40);
+
+    // Straining: the tin's lip sits on the strain point, tipped to pour right.
+    shaken.seek(shaken.labels["mix"] + 2.1, false);
+    const strain = shakenRoot
+      .querySelector('[data-pour="tin"]')!
+      .getAttribute("transform")!
+      .match(/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)/)!
+      .slice(1)
+      .map(Number);
+    const lip = strainLip(margarita);
+    expect(strain[0]).toBeCloseTo(lip.x, 0);
+    expect(strain[1]).toBeCloseTo(lip.y, 0);
+    expect(strain[2]).toBeCloseTo(125, 0);
+
+    killPourTimeline(built);
+    killPourTimeline(shaken);
     builtRoot.remove();
     shakenRoot.remove();
   });
 
-  it("holds the bottle's spout on the pour point while pouring", () => {
-    const margarita = COCKTAILS[0];
+  it.each(["Margarita", "Paloma"])("holds the bottle's spout on the pour point (%s)", (name) => {
+    const margarita = COCKTAILS.find((c) => c.name === name)!;
     const root = mountRoot(margarita.ingredients.length);
     const bottle = root.querySelector('[data-pour="bottle"]')!;
     const timeline = buildPourTimeline({
@@ -217,8 +248,9 @@ describe("buildPourTimeline", () => {
       .getAttribute("transform")!
       .match(/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)/)!;
     const [x, y, angle] = match.slice(1).map(Number);
-    expect(x).toBeCloseTo(bottleTipX, 0);
-    expect(Math.abs(y - bottleTipY(margarita))).toBeLessThan(1);
+    const point = pourPoint(margarita);
+    expect(x).toBeCloseTo(point.x, 0);
+    expect(Math.abs(y - point.y)).toBeLessThan(1);
     expect(angle).toBeLessThan(-120);
     expect(angle).toBeGreaterThan(-130);
     expect(bottle.getAttribute("opacity")).toBe("1.000");
@@ -227,7 +259,7 @@ describe("buildPourTimeline", () => {
   });
 
   it("ends the stream at the liquid surface and lets the tail drop in", () => {
-    const margarita = COCKTAILS[0];
+    const margarita = COCKTAILS.find((c) => c.name === "Paloma")!;
     const root = mountRoot(margarita.ingredients.length);
     const mask = svgEl("rect");
     mask.setAttribute("data-pour", "stream-mask");
@@ -241,11 +273,11 @@ describe("buildPourTimeline", () => {
     const { tops } = liquidLevels(margarita);
     const start = timeline.labels["pour-0"];
 
-    timeline.seek(start + 0.82);
+    timeline.seek(start + 0.82, false);
     const bottom = Number(mask.getAttribute("y")) + Number(mask.getAttribute("height"));
     expect(bottom).toBeCloseTo(tops[0], 0);
 
-    timeline.seek(start + 0.94);
+    timeline.seek(start + 0.94, false);
     expect(Number(mask.getAttribute("height"))).toBeCloseTo(0, 1);
     expect(Number(mask.getAttribute("y"))).toBeCloseTo(tops[0], 0);
     killPourTimeline(timeline);

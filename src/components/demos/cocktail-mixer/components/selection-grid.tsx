@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, PointerEvent } from "react";
+import { memo, type CSSProperties, type PointerEvent } from "react";
 import { motion, useMotionValue, useSpring } from "motion/react";
 import { Check, LockKeyhole } from "lucide-react";
 import type { Cocktail } from "../types";
@@ -225,7 +225,7 @@ function CosmonautBanner({
   );
 }
 
-export function SelectionGrid({
+export const SelectionGrid = memo(function SelectionGrid({
   cocktails,
   madeCocktails,
   houseMixed,
@@ -244,7 +244,6 @@ export function SelectionGrid({
       className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
       initial="hidden"
       animate="visible"
-      exit={{ opacity: 0, y: -12, transition: { duration: 0.24 } }}
       variants={{ visible: { transition: { staggerChildren: 0.07 } } }}
     >
       {house.map((cocktail, i) => (
@@ -267,4 +266,4 @@ export function SelectionGrid({
       )}
     </motion.div>
   );
-}
+});

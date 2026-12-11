@@ -33,10 +33,12 @@ function statusLine(cocktail: Cocktail, snapshot: PourSnapshot): string {
     }
     case "mix":
       return cocktail.method === "shaken"
-        ? "Shaking"
+        ? "Shaking hard"
         : cocktail.method === "stirred"
           ? "Stirring"
           : "Letting it settle";
+    case "strain":
+      return "Straining into the glass";
     case "garnish":
       return `Garnish: ${cocktail.garnish}`;
     case "done":
@@ -89,10 +91,12 @@ function OrderTicket({
   onReplay: () => void;
 }) {
   const maxOz = Math.max(...cocktail.ingredients.map((i) => measureOunces(i.amount)));
-  const phaseOrder = ["prep", "pour", "mix", "garnish", "done"];
-  const phaseIndex = phaseOrder.indexOf(snapshot.phase);
   const methodState: StepState =
-    phaseIndex > 2 ? "done" : snapshot.phase === "mix" ? "active" : "pending";
+    snapshot.phase === "mix" || snapshot.phase === "strain"
+      ? "active"
+      : snapshot.phase === "garnish" || snapshot.phase === "done"
+        ? "done"
+        : "pending";
   const garnishState: StepState =
     snapshot.phase === "done" ? "done" : snapshot.phase === "garnish" ? "active" : "pending";
 
@@ -106,7 +110,7 @@ function OrderTicket({
       <AnimatePresence>
         {snapshot.allDone && (
           <motion.span
-            className="absolute right-5 top-5 rotate-[-8deg] rounded-[3px] border-2 border-[#5cf0a6] px-2 py-1 font-display text-sm font-semibold uppercase tracking-[0.2em] text-[#5cf0a6] shadow-[0_0_18px_rgba(92,240,166,0.45)]"
+            className="absolute -top-5 right-3 z-10 rotate-[-8deg] rounded-[3px] border-2 border-[#5cf0a6] bg-[#0c1118] px-2 py-1 font-display text-xs sm:-top-3.5 sm:right-4 sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#5cf0a6] shadow-[0_0_18px_rgba(92,240,166,0.45)]"
             initial={{ opacity: 0, scale: 2.2, rotate: -20 }}
             animate={{ opacity: 1, scale: 1, rotate: -8 }}
             transition={{ type: "spring", stiffness: 380, damping: 16 }}
@@ -121,7 +125,7 @@ function OrderTicket({
         <span className="text-white/25">{" // "}</span>
         {GLASS_LABELS[cocktail.glass]}
       </p>
-      <h2 className="mt-2 pr-32 font-display text-4xl font-semibold uppercase leading-none tracking-[0.03em] text-[#f6f4ee] sm:text-5xl">
+      <h2 className="mt-2 font-display text-4xl font-semibold uppercase leading-none tracking-[0.03em] text-[#f6f4ee] sm:text-5xl">
         {cocktail.name}
       </h2>
       <span
@@ -297,7 +301,7 @@ export function RecipeView({
         </button>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div className="relative flex min-h-[420px] flex-col overflow-hidden rounded-lg border border-white/10 bg-[#06080c]">
           {/* Spotlight from above */}
           <div

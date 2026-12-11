@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useId } from "react";
 import type { Cocktail } from "../types";
 import { GLASS_CONFIGS, ICE_POSITIONS } from "../data";
 import { finishStops, seeded, shade } from "../palette";
@@ -21,7 +21,7 @@ const SURFACE_BAND = `${SURFACE} L 280,6 L -80,6 Z`;
  * A finished, served drink for the menu cards. The surface drifts while the
  * card is hovered (CSS in the stage styles), everything else is static.
  */
-export function MiniGlass({
+export const MiniGlass = memo(function MiniGlass({
   cocktail,
   className,
 }: {
@@ -112,4 +112,4 @@ export function MiniGlass({
       <GarnishOverlay type={cocktail.garnishType} glass={cocktail.glass} />
     </svg>
   );
-}
+});

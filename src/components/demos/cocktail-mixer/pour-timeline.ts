@@ -9,9 +9,36 @@ import {
   streamXAt,
 } from "./stream";
 
+/* ─── Shaker tin (shaken drinks) ────────────────────────────────────── */
+
+/** Tin art is drawn with its pouring lip (top-right corner) at (0,0). */
+export const TIN = { width: 44, height: 118 };
+/** Local point the shake rotates about: the middle of the capped tin. */
+export const TIN_CENTER = { x: -22, y: 48 };
+/** The tin tips from the left, mirroring the bottle's pour. */
+export const TIN_POUR_ANGLE = -POUR_ANGLE;
+
+export function barY(cocktail: Cocktail): number {
+  const match = GLASS_CONFIGS[cocktail.glass].base.match(/M[\d.]+,([\d.]+)/);
+  return match ? Number.parseFloat(match[1]) : 262;
+}
+
+/** Where the tin's lip sits while it stands on the bar, left of the glass. */
+export function tinRest(cocktail: Cocktail): { x: number; y: number } {
+  return { x: -8, y: barY(cocktail) - TIN.height };
+}
+
+/** Where the tin's lip sits while straining, so the stream lands mid-glass. */
+export function strainLip(cocktail: Cocktail): { x: number; y: number } {
+  const config = GLASS_CONFIGS[cocktail.glass];
+  const y = rimY(cocktail) - 26;
+  const drift = streamXAt(0, 0, config.liquidBottom - y, -1);
+  return { x: 100 - drift, y };
+}
+
 /* ─── Snapshot contract (drives the recipe ticket) ──────────────────── */
 
-export type PourPhase = "prep" | "pour" | "mix" | "garnish" | "done";
+export type PourPhase = "prep" | "pour" | "mix" | "strain" | "garnish" | "done";
 
 export interface PourSnapshot {
   pouredCount: number;
@@ -28,8 +55,16 @@ export const POUR_SLOT = 0.95;
 export const GARNISH_DURATION = 0.55;
 export const POUR_FINISH = 0.3;
 
+/** Seconds per ingredient. Shaken pours go into the tin, so no fill to watch. */
+export const SLOT: Record<MixMethod, number> = {
+  shaken: 0.78,
+  stirred: POUR_SLOT,
+  built: POUR_SLOT,
+};
+
+/** Shaken covers the whole shaker beat: cap, shake, strain into the glass. */
 export const MIX_DURATION: Record<MixMethod, number> = {
-  shaken: 1,
+  shaken: 2.9,
   stirred: 1.2,
   built: 0.7,
 };
@@ -41,7 +76,7 @@ export function pourDuration(
 ): number {
   return (
     (iced ? ICE_INTRO : POUR_INTRO) +
-    ingredientCount * POUR_SLOT +
+    ingredientCount * SLOT[method] +
     MIX_DURATION[method] +
     GARNISH_DURATION +
     POUR_FINISH
@@ -60,6 +95,25 @@ export function rimY(cocktail: Cocktail): number {
 
 export function bottleTipY(cocktail: Cocktail): number {
   return rimY(cocktail) - 34;
+}
+
+/** Where the bottle's spout sits mid-pour: over the glass, or over the tin. */
+export function pourPoint(cocktail: Cocktail): { x: number; y: number } {
+  if (cocktail.method !== "shaken") {
+    return { x: BOTTLE_TIP_X, y: bottleTipY(cocktail) };
+  }
+  const rest = tinRest(cocktail);
+  const drop = 30;
+  // Aim so the stream's drift lands it in the middle of the tin's mouth.
+  const drift = streamXAt(0, 0, drop);
+  return { x: rest.x - TIN.width / 2 - drift, y: rest.y - drop };
+}
+
+/** Where a bottle's stream stops: the glass floor, or the tin's rim. */
+export function pourFloor(cocktail: Cocktail): number {
+  return cocktail.method === "shaken"
+    ? tinRest(cocktail).y + 2
+    : GLASS_CONFIGS[cocktail.glass].liquidBottom;
 }
 
 /**
@@ -179,22 +233,9 @@ function addMixBeat(
   const duration = MIX_DURATION[method];
 
   switch (method) {
-    case "shaken": {
-      if (glass) {
-        tl.to(
-          glass,
-          { duration: 0.62, rotation: 4.5, ease: "barShake", svgOrigin: pivot },
-          at
-        );
-        tl.to(glass, { duration: 0.62, y: -3, ease: "barShake" }, at);
-        tl.to(
-          glass,
-          { duration: 0.14, rotation: 0, y: 0, ease: "power2.out", svgOrigin: pivot },
-          at + 0.62
-        );
-      }
-      break;
-    }
+    case "shaken":
+      // Shaken drinks are blended in the tin: see addShakerShow.
+      return;
     case "stirred": {
       if (spoon) {
         tl.fromTo(
@@ -242,7 +283,7 @@ function addMixBeat(
     }
   }
 
-  if (swirl && method !== "built") {
+  if (swirl && method === "stirred") {
     tl.fromTo(
       swirl,
       { opacity: 0, drawSVG: "0% 0%", rotation: 0 },
@@ -276,10 +317,245 @@ function addMixBeat(
   }
 }
 
+/* ─── Shaker beat (shaken drinks) ──────────────────────────────────── */
+
+/**
+ * Cap on, lift, shake hard in diagonal strokes while the tin frosts over,
+ * cap off, then tip the tin over the glass and strain the blended drink in.
+ * Runs for MIX_DURATION.shaken seconds from `at`.
+ */
+function addShakerShow(
+  tl: gsap.core.Timeline,
+  root: Element,
+  cocktail: Cocktail,
+  at: number,
+  onSnapshot: (snapshot: PourSnapshot) => void
+): void {
+  const tin = pourEl(root, "tin");
+  const cap = pourEl(root, "tin-cap");
+  const frost = pourEl(root, "frost");
+  const stream = pourEl(root, "stream");
+  const streamBody = pourEl(root, "stream-body");
+  const streamHi = pourEl(root, "stream-hi");
+  const streamMask = pourEl(root, "stream-mask");
+  const mix = pourEl(root, "mix");
+  const wave = pourEl(root, "wave");
+  const glow = pourEl(root, "glow");
+  const impact = pourEl(root, "impact");
+  const ice = pourAll(root, "ice");
+  const splashes = pourAll(root, "splash");
+  const bubbles = pourAll(root, "bubble");
+  const count = cocktail.ingredients.length;
+  const { config, floor, surface } = liquidLevels(cocktail);
+  const rest = tinRest(cocktail);
+  const lip = strainLip(cocktail);
+
+  const tp = { ox: 0, oy: 0, angle: 0, shake: 0 };
+  const applyTin = () => {
+    tin?.setAttribute(
+      "transform",
+      `translate(${(rest.x + tp.ox).toFixed(2)} ${(rest.y + tp.oy).toFixed(2)}) rotate(${tp.angle.toFixed(2)}) rotate(${tp.shake.toFixed(2)} ${TIN_CENTER.x} ${TIN_CENTER.y})`
+    );
+  };
+  const tinTo = (vars: gsap.TweenVars, position: number) =>
+    tl.to(tp, { ...vars, onUpdate: applyTin }, position);
+
+  tl.call(
+    () => onSnapshot({ pouredCount: count, activePour: null, phase: "mix", allDone: false }),
+    undefined,
+    at
+  );
+
+  /* Cap on, then lift. */
+  if (cap) {
+    tl.fromTo(
+      cap,
+      { y: -46, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.22, ease: "power2.in" },
+      at
+    );
+  }
+  tinTo({ oy: 1.5, duration: 0.05, ease: "power1.out", yoyo: true, repeat: 1 }, at + 0.2);
+  tinTo({ ox: 14, oy: -64, shake: -8, duration: 0.2, ease: "power2.out" }, at + 0.3);
+
+  /* Shake: hard diagonal strokes, eight of them. */
+  tl.fromTo(
+    tp,
+    { ox: 6, oy: -54, shake: -16 },
+    {
+      ox: 22,
+      oy: -76,
+      shake: 16,
+      duration: 0.11,
+      ease: "sine.inOut",
+      yoyo: true,
+      repeat: 7,
+      onUpdate: applyTin,
+    },
+    at + 0.5
+  );
+  if (frost) {
+    tl.to(frost, { opacity: 0.6, duration: 0.8, ease: "power1.in" }, at + 0.55);
+  }
+  tinTo({ ox: 10, oy: -50, shake: 0, duration: 0.16, ease: "power2.out" }, at + 1.38);
+
+  /* Cap off. */
+  if (cap) {
+    tl.to(cap, { y: -44, opacity: 0, duration: 0.2, ease: "power2.in" }, at + 1.46);
+  }
+
+  /* Swing over the glass and tip. */
+  const strainAt = at + 1.6;
+  tl.call(
+    () => onSnapshot({ pouredCount: count, activePour: null, phase: "strain", allDone: false }),
+    undefined,
+    strainAt
+  );
+  tinTo(
+    { ox: lip.x - rest.x + 6, oy: lip.y - rest.y - 12, angle: 62, duration: 0.26, ease: "power2.inOut" },
+    strainAt
+  );
+  tinTo(
+    { ox: lip.x - rest.x, oy: lip.y - rest.y, angle: TIN_POUR_ANGLE, duration: 0.16, ease: "power2.inOut" },
+    strainAt + 0.26
+  );
+
+  /* The strained stream: mirrored, from the tin's lip into the glass. */
+  const flowAt = strainAt + 0.36;
+  const landAt = flowAt + 0.14;
+  const fillEnd = landAt + 0.66;
+  const cutAt = fillEnd - 0.02;
+  const maskTop = lip.y - 3;
+  const landX = (y: number) => streamXAt(lip.x, lip.y, y, -1);
+  const shapes = [0, 2.1].map((phase) =>
+    streamPath(lip.x, lip.y, config.liquidBottom, phase, -1)
+  );
+  const highlights = [0, 2.1].map((phase) =>
+    streamHighlightPath(lip.x, lip.y, config.liquidBottom, phase, -1)
+  );
+
+  if (streamBody) {
+    tl.set(streamBody, { attr: { d: shapes[0], fill: cocktail.color } }, flowAt);
+    tl.to(
+      streamBody,
+      { attr: { d: shapes[1] }, duration: 0.12, ease: "sine.inOut", yoyo: true, repeat: 5 },
+      flowAt
+    );
+  }
+  if (streamHi) tl.set(streamHi, { attr: { d: highlights[0] } }, flowAt);
+  if (stream) {
+    tl.set(stream, { opacity: 1 }, flowAt);
+    tl.set(stream, { opacity: 0 }, cutAt + 0.14);
+  }
+  if (streamMask) {
+    tl.fromTo(
+      streamMask,
+      { attr: { y: maskTop, height: 0 } },
+      { attr: { height: config.liquidBottom - maskTop }, duration: landAt - flowAt, ease: "power2.in" },
+      flowAt
+    );
+    tl.to(
+      streamMask,
+      { attr: { height: surface - maskTop }, duration: fillEnd - landAt, ease: "power2.inOut" },
+      landAt
+    );
+    tl.to(streamMask, { attr: { y: surface, height: 0 }, duration: 0.13, ease: "power2.in" }, cutAt);
+  }
+
+  /* The glass fills with the blended drink. */
+  if (mix) {
+    tl.fromTo(
+      mix,
+      { opacity: 1, attr: { y: config.liquidBottom, height: floor - config.liquidBottom } },
+      { attr: { y: surface, height: floor - surface }, duration: fillEnd - landAt, ease: "power2.inOut" },
+      landAt
+    );
+  }
+  if (wave) {
+    tl.set(wave, { attr: { fill: cocktail.color } }, landAt);
+    tl.to(wave, { opacity: 1, duration: 0.15 }, landAt);
+    tl.fromTo(
+      wave,
+      { y: config.liquidBottom },
+      { y: surface, duration: fillEnd - landAt, ease: "power2.inOut" },
+      landAt
+    );
+  }
+  if (glow) tl.to(glow, { opacity: 0.75, duration: 0.6, ease: "sine.out" }, landAt);
+  ice.forEach((cube, ci) => {
+    if (ci >= ICE_POSITIONS.length) return;
+    tl.to(
+      cube,
+      { duration: 0.5, y: iceFloatY(cocktail, ci, surface), ease: "sine.out" },
+      landAt + 0.15 + ci * 0.05
+    );
+  });
+  if (impact) {
+    tl.set(
+      impact,
+      { attr: { cx: landX(config.liquidBottom), cy: config.liquidBottom, rx: 3 }, opacity: 0 },
+      landAt
+    );
+    tl.to(impact, { opacity: 0.9, duration: 0.06 }, landAt);
+    tl.to(
+      impact,
+      { attr: { cx: landX(surface), cy: surface }, duration: fillEnd - landAt, ease: "power2.inOut" },
+      landAt
+    );
+    tl.to(impact, { attr: { rx: 7 }, duration: 0.08, ease: "sine.inOut", yoyo: true, repeat: 5 }, landAt);
+    tl.to(impact, { opacity: 0, attr: { rx: 10 }, duration: 0.18 }, cutAt + 0.1);
+  }
+  splashes.forEach((dot, di) => {
+    tl.set(dot, { attr: { fill: cocktail.color, cx: landX(config.liquidBottom), cy: config.liquidBottom } }, landAt);
+    tl.fromTo(
+      dot,
+      { opacity: 0.95, x: 0, y: 0 },
+      {
+        duration: 0.42,
+        opacity: 0,
+        physics2D: {
+          velocity: 50 + di * 15,
+          angle: di % 2 ? -62 - di * 6 : -118 + di * 6,
+          gravity: 480,
+        },
+        ease: "none",
+      },
+      landAt + di * 0.025
+    );
+  });
+  bubbles.forEach((bubble, bi) => {
+    const r = 1.4 + (bi % 3) * 0.5;
+    tl.set(
+      bubble,
+      { attr: { cx: landX(surface) + (bi - 2) * 4.5, cy: surface + 12 + (bi % 3) * 4 } },
+      landAt + 0.3
+    );
+    tl.fromTo(
+      bubble,
+      { opacity: 0.8, y: 0, attr: { r: r * 0.4 } },
+      { duration: 0.45, y: -10 - bi * 2, attr: { r }, opacity: 0, ease: "power1.out" },
+      landAt + 0.3 + bi * 0.05
+    );
+  });
+
+  /* Leave the way it came: level out above the rim, slide back left to
+     where it was shaken, then set down. It never crosses the glass. */
+  tinTo(
+    { ox: lip.x - rest.x + 6, oy: lip.y - rest.y - 12, angle: 62, duration: 0.2, ease: "power2.out" },
+    cutAt
+  );
+  tinTo({ ox: 10, oy: -50, angle: 0, duration: 0.3, ease: "power2.inOut" }, cutAt + 0.2);
+  tinTo({ ox: 0, oy: 0, shake: 0, duration: 0.22, ease: "power2.in" }, cutAt + 0.5);
+}
+
 /* ─── Ambient loop (after the drink is served) ──────────────────────── */
 
 function buildAmbient(root: Element, cocktail: Cocktail): gsap.core.Timeline {
-  const amb = gsap.timeline({ paused: true });
+  // immediateRender off: nothing in the ambient loop touches the DOM until it plays.
+  const amb = gsap.timeline({
+    paused: true,
+    defaults: { immediateRender: false, lazy: false },
+  });
   const wave = pourEl(root, "wave");
   const glint = pourEl(root, "glint");
   const halo = pourEl(root, "halo");
@@ -300,8 +576,8 @@ function buildAmbient(root: Element, cocktail: Cocktail): gsap.core.Timeline {
   if (glint) {
     amb.fromTo(
       glint,
-      { x: -150 },
-      { x: 260, duration: 1.4, ease: "power2.inOut", repeat: -1, repeatDelay: 4.5 },
+      { x: 0 },
+      { x: 410, duration: 1.4, ease: "power2.inOut", repeat: -1, repeatDelay: 4.5 },
       1.2
     );
   }
@@ -408,8 +684,9 @@ export function buildPourTimeline({
   const tl = gsap.timeline({
     defaults: { ease: "power3.out", immediateRender: false, lazy: false },
   });
-  const tipX = BOTTLE_TIP_X;
-  const tipY = bottleTipY(cocktail);
+  const { x: tipX, y: tipY } = pourPoint(cocktail);
+  const shaken = cocktail.method === "shaken";
+  const slot = SLOT[cocktail.method];
 
   const bottle = pourEl(root, "bottle");
   const bottleBody = pourEl(root, "bottle-body");
@@ -419,18 +696,15 @@ export function buildPourTimeline({
   const streamMask = pourEl(root, "stream-mask");
   const impact = pourEl(root, "impact");
   const wave = pourEl(root, "wave");
-  const glass = pourEl(root, "glass");
   const garnish = pourEl(root, "garnish");
   const glow = pourEl(root, "glow");
   const halo = pourEl(root, "halo");
   const burst = pourEl(root, "burst");
-  const mix = pourEl(root, "mix");
   const ice = pourAll(root, "ice");
   const splashes = pourAll(root, "splash");
   const bubbles = pourAll(root, "bubble");
   const sparks = pourAll(root, "spark");
   const stars = pourAll(root, "star");
-  const fizz = pourAll(root, "fizz");
   const iced = config.hasIce && ice.length > 0;
 
   /* Reset to an empty glass. */
@@ -451,32 +725,19 @@ export function buildPourTimeline({
   applyPose();
 
   const maskTop = tipY - 3;
-  const floorY = config.liquidBottom;
+  const floorY = pourFloor(cocktail);
   const streamShapes = [0, 2.1, 4.2].map((phase) => streamPath(tipX, tipY, floorY, phase));
   const highlightShapes = [0, 2.1, 4.2].map((phase) =>
     streamHighlightPath(tipX, tipY, floorY, phase)
   );
   const landX = (y: number) => streamXAt(tipX, tipY, y);
 
-  setIf(stream, { opacity: 0 });
-  setIf(streamMask, { attr: { y: maskTop, height: 0 } });
-  setIf(impact, { opacity: 0 });
-  setIf(splashes, { opacity: 0, x: 0, y: 0 });
-  setIf(bubbles, { opacity: 0, x: 0, y: 0, scale: 0.5, transformOrigin: "50% 50%" });
-  setIf(sparks, { opacity: 0, x: 0, y: 0 });
-  setIf(stars, { opacity: 0 });
-  setIf(fizz, { opacity: 0 });
-  setIf(mix, { opacity: 0 });
-  setIf(burst, { opacity: 0, scale: 0.3, transformOrigin: "50% 50%" });
-  setIf(garnish, { opacity: 0, y: -70, rotation: -25, transformOrigin: "50% 50%" });
-  setIf(wave, { opacity: 0, y: config.liquidBottom, attr: { fill: cocktail.ingredients[0]?.color } });
-  setIf(glass, { rotation: 0, x: 0, y: 0, svgOrigin: `100 ${config.liquidBottom}` });
-  setIf(glow, { opacity: 0.08 });
-  setIf(halo, { opacity: 0 });
-  ice.forEach((cube) => gsap.set(cube, { opacity: 0, y: -60 }));
-  cocktail.ingredients.forEach((_, i) => {
-    setIf(pourEl(root, `liquid-${i}`), { attr: { y: floor, height: 0 } });
-  });
+  /*
+   * No reset pass here: the scene's markup already renders the empty glass,
+   * and every tween below brings its own start values. Resetting ~60 SVG
+   * elements up front made GSAP read computed styles after each write,
+   * forcing a style recalc per element (~30 ms on the frame after a click).
+   */
 
   onSnapshot({ pouredCount: 0, activePour: null, phase: "prep", allDone: false });
 
@@ -501,7 +762,7 @@ export function buildPourTimeline({
   const pourStart = iced ? ICE_INTRO : POUR_INTRO;
 
   cocktail.ingredients.forEach((ing, i) => {
-    const at = pourStart + i * POUR_SLOT;
+    const at = pourStart + i * slot;
     const layer = pourEl(root, `liquid-${i}`);
     const base = i === 0 ? config.liquidBottom : tops[i - 1];
     const top = tops[i];
@@ -510,9 +771,12 @@ export function buildPourTimeline({
     const enterAt = at + 0.02;
     const tiltAt = at + 0.24;
     const flowAt = at + 0.34; // liquid leaves the spout
-    const landAt = at + 0.47; // stream reaches the surface
-    const fillEnd = at + 0.82;
-    const cutAt = at + 0.8; // bottle tips back, flow stops
+    const landAt = at + (shaken ? 0.44 : 0.47); // stream reaches the surface
+    const cutAt = at + (shaken ? 0.6 : 0.8); // bottle tips back, flow stops
+    const fillEnd = shaken ? cutAt : at + 0.82;
+    // Into the tin the stream always ends at its rim.
+    const startLevel = shaken ? floorY : base;
+    const endLevel = shaken ? floorY : top;
 
     tl.addLabel(`pour-${i}`, at);
     tl.call(
@@ -555,7 +819,7 @@ export function buildPourTimeline({
           duration: 0.09,
           ease: "sine.inOut",
           yoyo: true,
-          repeat: 3,
+          repeat: shaken ? 1 : 3,
           onUpdate: applyPose,
         },
         tiltAt + 0.14
@@ -583,33 +847,43 @@ export function buildPourTimeline({
       tl.fromTo(
         streamMask,
         { attr: { y: maskTop, height: 0 } },
-        { attr: { height: base - maskTop }, duration: landAt - flowAt, ease: "power2.in" },
+        { attr: { height: startLevel - maskTop }, duration: landAt - flowAt, ease: "power2.in" },
         flowAt
       );
       tl.to(
         streamMask,
-        { attr: { height: top - maskTop }, duration: fillEnd - landAt, ease: "power2.inOut" },
+        { attr: { height: endLevel - maskTop }, duration: fillEnd - landAt, ease: "power2.inOut" },
         landAt
       );
       tl.to(
         streamMask,
-        { attr: { y: top, height: 0 }, duration: 0.13, ease: "power2.in" },
+        { attr: { y: endLevel, height: 0 }, duration: 0.13, ease: "power2.in" },
         cutAt
       );
     }
     if (streamBody) {
       tl.to(
         streamBody,
-        { attr: { d: streamShapes[1] }, duration: 0.11, ease: "sine.inOut", yoyo: true, repeat: 3 },
+        { attr: { d: streamShapes[1] }, duration: 0.11, ease: "sine.inOut", yoyo: true, repeat: shaken ? 1 : 3 },
         flowAt
       );
     }
     if (streamHi) {
       tl.to(
         streamHi,
-        { attr: { d: highlightShapes[2] }, duration: 0.13, ease: "sine.inOut", yoyo: true, repeat: 2 },
+        { attr: { d: highlightShapes[2] }, duration: 0.13, ease: "sine.inOut", yoyo: true, repeat: shaken ? 0 : 2 },
         flowAt
       );
+    }
+
+    // Into the tin: nothing to fill in the glass yet.
+    if (shaken) {
+      tl.call(
+        () => onSnapshot({ pouredCount: i + 1, activePour: null, phase: "pour", allDone: false }),
+        undefined,
+        cutAt + 0.13
+      );
+      return;
     }
 
     /* Where the stream lands: a churning ripple that rides the surface up. */
@@ -693,10 +967,11 @@ export function buildPourTimeline({
     bubbles.forEach((bubble, bi) => {
       const bx = landX(top) + (bi - 2) * 4.5;
       tl.set(bubble, { attr: { cx: bx, cy: top + 12 + (bi % 3) * 4 } }, landAt + 0.1);
+      const r = 1.4 + (bi % 3) * 0.5;
       tl.fromTo(
         bubble,
-        { opacity: 0.8, y: 0, scale: 0.4 },
-        { duration: 0.45, y: -10 - bi * 2, scale: 1, opacity: 0, ease: "power1.out" },
+        { opacity: 0.8, y: 0, attr: { r: r * 0.4 } },
+        { duration: 0.45, y: -10 - bi * 2, attr: { r }, opacity: 0, ease: "power1.out" },
         landAt + 0.1 + bi * 0.05
       );
     });
@@ -709,19 +984,23 @@ export function buildPourTimeline({
   });
 
   /* Mix. */
-  const mixAt = pourStart + count * POUR_SLOT;
+  const mixAt = pourStart + count * slot;
   tl.addLabel("mix", mixAt);
   tl.call(
     () => onSnapshot({ pouredCount: count, activePour: null, phase: "mix", allDone: false }),
     undefined,
     mixAt
   );
-  addMixBeat(tl, root, cocktail, mixAt);
+  if (shaken) {
+    addShakerShow(tl, root, cocktail, mixAt, onSnapshot);
+  } else {
+    addMixBeat(tl, root, cocktail, mixAt);
+  }
   if (stars.length) {
     tl.to(
       stars,
       { duration: 0.5, opacity: 0.9, stagger: 0.05, ease: "sine.out" },
-      mixAt + MIX_DURATION[cocktail.method] * 0.5
+      mixAt + MIX_DURATION[cocktail.method] - 0.45
     );
   }
 
@@ -734,8 +1013,9 @@ export function buildPourTimeline({
     garnishAt
   );
   if (garnish) {
-    tl.to(
+    tl.fromTo(
       garnish,
+      { opacity: 0, y: -70, rotation: -25, transformOrigin: "50% 50%" },
       { duration: 0.5, opacity: 1, y: 0, rotation: 0, ease: "back.out(2.2)" },
       garnishAt
     );
@@ -752,7 +1032,7 @@ export function buildPourTimeline({
   if (burst) {
     tl.fromTo(
       burst,
-      { opacity: 0.85, scale: 0.4 },
+      { opacity: 0.85, scale: 0.4, svgOrigin: `100 ${rimY(cocktail)}` },
       { duration: 0.7, opacity: 0, scale: 1.6, ease: "power2.out" },
       doneAt - 0.15
     );

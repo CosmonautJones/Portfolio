@@ -9,12 +9,14 @@ import { finishStops, seeded, shade } from "./palette";
 import { BOTTLE_OFFSTAGE, streamHighlightPath, streamPath, streamXAt } from "./stream";
 import { useGSAP } from "./gsap-setup";
 import {
-  BOTTLE_TIP_X,
-  bottleTipY,
+  TIN,
   buildPourTimeline,
   iceRestY,
   killPourTimeline,
   liquidLevels,
+  pourFloor,
+  pourPoint,
+  tinRest,
   type PourSnapshot,
 } from "./pour-timeline";
 
@@ -65,8 +67,10 @@ export function GlassScene({
   const config = GLASS_CONFIGS[cocktail.glass];
   const { tops, floor, surface } = liquidLevels(cocktail);
   const rim = rimGeometry(cocktail.glass);
-  const tipX = BOTTLE_TIP_X;
-  const tipY = bottleTipY(cocktail);
+  const { x: tipX, y: tipY } = pourPoint(cocktail);
+  const streamFloor = pourFloor(cocktail);
+  const shaken = cocktail.method === "shaken";
+  const tin = tinRest(cocktail);
   const baseMatch = config.base.match(/M[\d.]+,([\d.]+)/);
   const baseY = baseMatch ? Number.parseFloat(baseMatch[1]) : 262;
   const stops = finishStops(cocktail);
@@ -108,7 +112,10 @@ export function GlassScene({
     <svg
       ref={rootRef}
       viewBox="-70 -80 340 380"
-      className="h-auto w-full max-w-[400px] overflow-visible"
+      // Own compositing layer: the scene repaints every frame while pouring,
+      // and without this it re-rastered the panel's spotlight gradients too
+      // (Old Fashioned ~50 -> ~56 fps without GPU raster).
+      className="h-auto w-full max-w-[400px] overflow-visible will-change-transform"
       role="img"
       aria-label={label}
       data-testid="glass-scene"
@@ -161,6 +168,13 @@ export function GlassScene({
           <stop offset="0%" stopColor="#ffffff" stopOpacity={0} />
           <stop offset="50%" stopColor="#ffffff" stopOpacity={0.45} />
           <stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
+        </linearGradient>
+        <linearGradient id={`steel${id}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#5d6670" />
+          <stop offset="22%" stopColor="#e9eef3" />
+          <stop offset="45%" stopColor="#a3acb6" />
+          <stop offset="78%" stopColor="#c9d0d8" />
+          <stop offset="100%" stopColor="#49515a" />
         </linearGradient>
         <linearGradient id={`bar${id}`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="#e8f6ff" stopOpacity={0} />
@@ -283,7 +297,7 @@ export function GlassScene({
 
           <rect
             data-pour="glint"
-            x={0}
+            x={-190}
             y={-20}
             width={34}
             height={340}
@@ -391,16 +405,69 @@ export function GlassScene({
         />
       ))}
 
+      {/* Shaker tin: lip (top-right corner) at its origin, standing left of the glass */}
+      {shaken && (
+        <g data-pour="tin" transform={`translate(${tin.x} ${tin.y})`}>
+          <path
+            d={`M ${-TIN.width},0 L 0,0 L -4,${TIN.height} L ${-TIN.width + 4},${TIN.height} Z`}
+            fill={`url(#steel${id})`}
+            stroke="#e8f6ff"
+            strokeOpacity={0.35}
+            strokeWidth={0.8}
+          />
+          <rect x={-TIN.width} y={0} width={TIN.width} height={4} fill="#dfe5ec" fillOpacity={0.9} />
+          <path d={`M ${-TIN.width + 1.6},34 L -1.6,34`} stroke="#000000" strokeOpacity={0.25} strokeWidth={1.2} />
+          <path d={`M ${-TIN.width + 1.8},37 L -1.8,37`} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={0.8} />
+          <path
+            d={`M ${-TIN.width + 9},8 L ${-TIN.width + 11.5},${TIN.height - 6}`}
+            stroke="#ffffff"
+            strokeOpacity={0.55}
+            strokeWidth={2.4}
+            strokeLinecap="round"
+          />
+          {/* Frost that blooms as the tin chills during the shake */}
+          <g data-pour="frost" opacity={0}>
+            <path
+              d={`M ${-TIN.width + 1},5 L -1,5 L -4.6,${TIN.height - 1} L ${-TIN.width + 4.6},${TIN.height - 1} Z`}
+              fill="#eef8ff"
+              fillOpacity={0.35}
+            />
+            {Array.from({ length: 26 }, (_, i) => (
+              <circle
+                key={i}
+                cx={-TIN.width + 5 + seeded(i + 60) * (TIN.width - 10)}
+                cy={8 + seeded(i + 90) * (TIN.height - 14)}
+                r={0.5 + seeded(i + 120) * 0.9}
+                fill="#ffffff"
+                fillOpacity={0.7}
+              />
+            ))}
+          </g>
+          {/* Cobbler cap, fitted for the shake */}
+          <g data-pour="tin-cap" opacity={0}>
+            <path
+              d={`M ${-TIN.width + 2},2 L -2,2 L -9,-22 L ${-TIN.width + 9},-22 Z`}
+              fill={`url(#steel${id})`}
+              stroke="#e8f6ff"
+              strokeOpacity={0.35}
+              strokeWidth={0.8}
+            />
+            <rect x={-TIN.width / 2 - 6} y={-30} width={12} height={8.5} rx={2} fill={`url(#steel${id})`} />
+            <rect x={-TIN.width + 1} y={-1.5} width={TIN.width - 2} height={3.5} fill="#cfd6de" />
+          </g>
+        </g>
+      )}
+
       {/* Stream: a tapered parabola revealed by a moving mask */}
       <g data-pour="stream" clipPath={`url(#stream${id})`} opacity={0}>
         <path
           data-pour="stream-body"
-          d={streamPath(tipX, tipY, config.liquidBottom, 0)}
+          d={streamPath(tipX, tipY, streamFloor, 0)}
           fill={cocktail.ingredients[0]?.color ?? "#ffffff"}
         />
         <path
           data-pour="stream-hi"
-          d={streamHighlightPath(tipX, tipY, config.liquidBottom, 0)}
+          d={streamHighlightPath(tipX, tipY, streamFloor, 0)}
           fill="#ffffff"
           fillOpacity={0.5}
         />

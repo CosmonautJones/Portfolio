@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useMemo } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { AnimatePresence } from "motion/react";
 import { useVisitor } from "@/hooks/use-visitor";
 import { useEasterEgg } from "@/hooks/use-easter-egg";
@@ -96,6 +96,9 @@ const STAGE_STYLES = `
 }
 @keyframes mixer-nebula { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-61.5%, 0, 0); } }
 
+.mixer-fade-in { animation: mixer-fade-in .45s cubic-bezier(.16,1,.3,1) both; }
+@keyframes mixer-fade-in { from { opacity: 0; transform: translateY(10px); } }
+
 .mixer-cursor { animation: mixer-cursor 1s steps(1) infinite; }
 @keyframes mixer-cursor { 50% { opacity: 0; } }
 
@@ -136,11 +139,31 @@ function FlightGauge({ mixed }: { mixed: number }) {
   );
 }
 
+/** Skip view-switch fades for reduced motion (and where matchMedia is missing). */
+function prefersInstant(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * The menu stays mounted while a drink is showing; it is only hidden.
+ * Unmounting it (7 cards, each a full SVG glass) cost ~50 ms of DOM teardown
+ * on the frame after a click, and rebuilding it again on Back.
+ */
+type MenuState = "shown" | "leaving" | "hidden" | "returning";
+const MENU_FADE_MS = 220;
+
 export function CocktailMixer() {
   const [selectedDrink, setSelectedDrink] = useState<Cocktail | null>(null);
+  const [menuState, setMenuState] = useState<MenuState>("shown");
   const [runId, setRunId] = useState(0);
   const pourCompleteRef = useRef(false);
   const stageRef = useRef<HTMLElement>(null);
+  const selectedRef = useRef<Cocktail | null>(null);
+  const leaveTimer = useRef<number | undefined>(undefined);
+  selectedRef.current = selectedDrink;
+
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
 
   const { awardXP, trackEvent, unlockAchievement } = useVisitor();
   const { discover } = useEasterEgg();
@@ -165,9 +188,23 @@ export function CocktailMixer() {
   const handleSelect = useCallback(
     (cocktail: Cocktail) => {
       pourCompleteRef.current = false;
-      setRunId((n) => n + 1);
-      setSelectedDrink(cocktail);
-      bringStageIntoView();
+      window.clearTimeout(leaveTimer.current);
+
+      const show = () => {
+        setRunId((n) => n + 1);
+        setMenuState("hidden");
+        setSelectedDrink(cocktail);
+        bringStageIntoView();
+      };
+
+      // Drink to drink, or reduced motion: swap straight away.
+      if (selectedRef.current || prefersInstant()) {
+        show();
+        return;
+      }
+      // Fade the menu out first, then mount the drink while nothing is moving.
+      setMenuState("leaving");
+      leaveTimer.current = window.setTimeout(show, MENU_FADE_MS);
     },
     [bringStageIntoView]
   );
@@ -175,6 +212,12 @@ export function CocktailMixer() {
   const handleReset = useCallback(() => {
     pourCompleteRef.current = false;
     setSelectedDrink(null);
+    // Otherwise the menu returns once the drink view has finished exiting.
+    if (prefersInstant()) setMenuState("shown");
+  }, []);
+
+  const handleRecipeExited = useCallback(() => {
+    if (!selectedRef.current) setMenuState("returning");
   }, []);
 
   const handleReplay = useCallback(() => {
@@ -252,16 +295,26 @@ export function CocktailMixer() {
           <FlightGauge mixed={houseMixed} />
         </header>
 
-        <AnimatePresence mode="wait" initial={false}>
-          {!selectedDrink ? (
-            <SelectionGrid
-              key="selection"
-              cocktails={visibleCocktails}
-              madeCocktails={madeCocktails}
-              houseMixed={houseMixed}
-              onSelect={handleSelect}
-            />
-          ) : (
+        <div
+          hidden={menuState === "hidden"}
+          className={
+            menuState === "leaving"
+              ? "pointer-events-none -translate-y-2 opacity-0 transition-[opacity,transform] duration-200 ease-out"
+              : menuState === "returning"
+                ? "mixer-fade-in"
+                : undefined
+          }
+        >
+          <SelectionGrid
+            cocktails={visibleCocktails}
+            madeCocktails={madeCocktails}
+            houseMixed={houseMixed}
+            onSelect={handleSelect}
+          />
+        </div>
+
+        <AnimatePresence mode="wait" initial={false} onExitComplete={handleRecipeExited}>
+          {selectedDrink && (
             <RecipeView
               key={selectedDrink.name}
               runId={runId}

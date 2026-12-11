@@ -194,7 +194,7 @@ export const GLASS_LABELS: Record<string, string> = {
 };
 
 export const METHOD_STEPS: Record<string, string> = {
-  shaken: "Shake hard with ice",
+  shaken: "Shake hard with ice, strain",
   stirred: "Stir until chilled",
   built: "Build over ice",
 };
