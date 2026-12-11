@@ -5,7 +5,7 @@ import { PROJECTS } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Voxel Front",
   description:
-    "A tilt-shift miniature RTS on a destructible voxel engine: take supply flags, build a base block by block, and beat a red commander, or plan a pure battle and watch shells open walls.",
+    "A tilt-shift miniature RTS on a destructible voxel engine: lead one company through an eight-mission campaign, take supply flags and build a base against a red commander, or plan a pure battle and watch shells open walls.",
 };
 
 const VOXEL_FRONT_PLAY_URL = "/voxel-front/index.html";
@@ -76,6 +76,21 @@ const GALLERY = [
     caption: "Blue engineers putting up a barracks: its walls rise block by block inside the outline of the finished building, with the Build bar below.",
     alt: "A half-built brick barracks with a blue roof band inside a pale wire frame, blue soldiers in rings beside it and a build bar of three building cards",
   },
+  {
+    src: "/projects/voxel-front-campaign.jpg",
+    caption: "The Long Week: eight missions from Monday dawn to Sunday, beside the company that fights them, with each squad's rank, its men and what it costs to bring back up to strength.",
+    alt: "A campaign screen over a blurred voxel town: a list of eight missions with gold stars and padlocks, and a company list of rifle, engineer, rocket and tank squads with rank chevrons",
+  },
+  {
+    src: "/projects/voxel-front-briefing.jpg",
+    caption: "A night briefing for Lights Out: the orders, the two stars to earn and the squads the mission allows, over the dark old town where the depot stands.",
+    alt: "A briefing card titled Lights Out over a voxel town at night with lit windows, a red pennant on a rooftop and Back and Deploy buttons",
+  },
+  {
+    src: "/projects/voxel-front-mission.jpg",
+    caption: "The Long Field: holding the farm while red comes across the wheat in waves, each one warned by chevrons where it will enter and a line saying what is coming.",
+    alt: "Blue squads by a farmhouse at the edge of a striped wheat field, red soldiers scattered in the wheat, orange chevrons at the far side and an objective panel reading Hold out: 3:32 left",
+  },
 ];
 
 const SECTIONS = [
@@ -95,6 +110,11 @@ const SECTIONS = [
       "• Each side starts with an HQ, two rifle squads, engineers and 600 supply; the HQ earns 4 a second and every one of the five supply flags your infantry holds earns 3 more\n• Engineers put up a barracks (rocket teams, snipers), a motor pool (tanks) and gun pits (a howitzer each), in your zone or near a flag you hold; a footprint shows green where it fits\n• Buildings are paid for when placed and rise layer by layer, as real blocks, while an engineer works beside them; shells stop them going up and can bring them down\n• Click a building to buy from it, five in the queue at most, and set where its units gather\n• Orders work during the battle: select squads and send them, and they drop what they were doing and go\n• Red is a commander that thinks once a second: it builds, buys against what it has seen, sends pairs to the flags, guards its buildings and attacks when it is half as strong again as what it knows of you\n• You win when the enemy HQ falls; the end card counts the units each side built and the supply it earned",
   },
   {
+    heading: "Campaign: The Long Week",
+    body:
+      "• Eight missions over one week, each with a short briefing, an order to carry out and two stars to earn: hold out against waves, take and keep flags, blow up a depot or a battery of guns, keep a church tower or the clock tower standing\n• One company fights all of them: squads that survive earn experience and rise from Private to Veteran, firing straighter and steadier with each rank\n• Losses carry over; requisition earned from each win tops squads back up or recruits new ones, from the types each mission unlocks\n• Waves arrive on a timetable, warned three seconds ahead by red chevrons where they will come in\n• Three difficulties set red's numbers and aim; a mission can be retried from its briefing with the company as it was\n• Progress is saved in the browser, so the week can be played over several sittings",
+  },
+  {
     heading: "Everything is made of blocks",
     body:
       "The board is a 96 m table on a 480² voxel grid, and every wall, hedge, car and soldier is built from blocks the engine can break. Shells and rockets open holes in walls, tanks ram through hedges and houses, and a building that loses enough of itself comes down under the engine's structural solver. Heavy shells dig craters that deepen where they overlap, and churned ground slows everyone. Soldiers come apart into the blocks they are made of.",
@@ -112,12 +132,12 @@ const SECTIONS = [
   {
     heading: "How it's built",
     body:
-      "Plain ES modules with Three.js r160 as the only dependency, and no build step. The voxel engine (world grid, structural solver, rigid-body physics, effects and audio) is the one from Voxel Demolition, used unchanged but for two hooks (one for the night lighting, one for the cutaway's shader cut); the game sits on top in its own modules for units, navigation, routes, buildings, terrain, supply, bases, the commander and the interface. Units route on a 1 m flow field that is rebuilt as walls fall. The tilt-shift is a two-pass blur whose radius grows with distance from a focus band, and it narrows as the camera pulls out so the wide view reads as the smallest model. Bloom and a colour grade go on top. Sound effects were made with ElevenLabs, with Web Audio synthesis playing until each clip arrives. About 250 in-browser checks, driven through Playwright, cover sight lines, routing, drawn paths, building occupation, the cutaway, craters, formations, suppression, smoke, night and fog, breaching, stand-offs, supply, building, production, orders in battle, the commander and a performance budget per frame.",
+      "Plain ES modules with Three.js r160 as the only dependency, and no build step. The voxel engine (world grid, structural solver, rigid-body physics, effects and audio) is the one from Voxel Demolition, used unchanged but for two hooks (one for the night lighting, one for the cutaway's shader cut); the game sits on top in its own modules for units, navigation, routes, buildings, terrain, supply, bases, the commander, the campaign and the interface. Units route on a 1 m flow field that is rebuilt as walls fall. The tilt-shift is a two-pass blur whose radius grows with distance from a focus band, and it narrows as the camera pulls out so the wide view reads as the smallest model. Bloom and a colour grade go on top. Sound effects were made with ElevenLabs, with Web Audio synthesis playing until each clip arrives. About 300 in-browser checks, driven through Playwright, cover sight lines, routing, drawn paths, building occupation, the cutaway, craters, formations, suppression, smoke, night and fog, breaching, stand-offs, supply, building, production, orders in battle, the commander, every campaign mission and a performance budget per frame.",
   },
   {
     heading: "What's next",
     body:
-      "Next comes a campaign: a run of battles and skirmishes with a story, where what you win carries into the next fight.",
+      "Next comes depth for the skirmish (commanders with their own styles, upgrades, more maps, alerts and a minimap), then a pass of visual polish.",
   },
 ];
 
@@ -125,7 +145,7 @@ export default function VoxelFrontCasePage() {
   return (
     <CaseStudy
       title="Voxel Front"
-      lede="A tilt-shift miniature RTS on a destructible voxel engine. Take supply flags, build a base block by block and break a red commander's HQ, or plan a pure battle and watch walls fall. Plays in the browser with a mouse and keyboard."
+      lede="A tilt-shift miniature RTS on a destructible voxel engine. Lead one company through a week-long campaign, take supply flags and build a base against a red commander, or plan a pure battle and watch walls fall. Plays in the browser with a mouse and keyboard."
       tags={["Three.js", "Voxel physics", "Pathfinding", "Web Audio", "ES modules"]}
       githubUrl="https://github.com/CosmonautJones/voxel-front"
       playUrl={VOXEL_FRONT_PLAY_URL}

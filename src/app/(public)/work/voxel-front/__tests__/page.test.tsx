@@ -17,8 +17,8 @@ describe("Voxel Front case study", () => {
     expect(play.getAttribute("href")).toBe("/voxel-front/index.html");
     const code = screen.getByRole("link", { name: "Read code" });
     expect(code.getAttribute("href")).toBe("https://github.com/CosmonautJones/voxel-front");
-    expect(screen.getAllByRole("img")).toHaveLength(12);
-    for (const shot of ["plans", "house", "craters", "line", "night", "smoke", "breach", "cutaway", "path", "skirmish", "build"]) {
+    expect(screen.getAllByRole("img")).toHaveLength(15);
+    for (const shot of ["plans", "house", "craters", "line", "night", "smoke", "breach", "cutaway", "path", "skirmish", "build", "campaign", "briefing", "mission"]) {
       expect(existsSync(path.join(process.cwd(), "public", "projects", `voxel-front-${shot}.jpg`))).toBe(true);
     }
   });
@@ -28,6 +28,12 @@ describe("Voxel Front case study", () => {
     expect(screen.getByText("Skirmish: supply, bases and a red commander")).toBeDefined();
     expect(screen.getAllByText(/supply flags/).length).toBeGreaterThan(0);
     expect(screen.queryAllByText(/Economy and base building come later/)).toHaveLength(0);
+  });
+
+  it("describes the campaign: The Long Week", () => {
+    render(<VoxelFrontPage />);
+    expect(screen.getByText("Campaign: The Long Week")).toBeDefined();
+    expect(screen.queryAllByText(/Next comes a campaign/)).toHaveLength(0);
   });
 
   it("credits the engine it is built on and links back to it", () => {
