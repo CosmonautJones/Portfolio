@@ -223,7 +223,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Voxel Front",
     playground: true,
-    description: "A tilt-shift miniature battle simulator on the Voxel Demolition engine. Plan each squad's route, send infantry into houses, and watch shells open walls and dig craters.",
+    description: "A tilt-shift miniature battle simulator on the Voxel Demolition engine. Plan each squad's route and smoke, send infantry into houses and engineers through walls, and fight by day, at night under flares, or in fog.",
     image: "/projects/voxel-front.jpg",
     tags: ["Three.js", "Voxel physics", "Pathfinding", "Web Audio"],
     liveUrl: "/voxel-front/index.html",
@@ -232,9 +232,9 @@ export const PROJECTS: Project[] = [
     role: "Browser game",
     featured: false,
     proof:
-      "Plain ES modules and Three.js with no build step. Every wall, hedge and soldier is breakable voxels, buildings fall under the engine's structural solver, and units route on a flow field that is rebuilt as walls come down. About 130 in-browser checks cover sight lines, routing, building occupation and a per-frame performance budget. Economy and base building are not built yet.",
+      "Plain ES modules and Three.js with no build step. Every wall, hedge and soldier is breakable voxels, buildings fall under the engine's structural solver, and units route on a flow field that is rebuilt as walls come down. About 170 in-browser checks cover sight lines, routing, building occupation, smoke, night and fog, breaching and a per-frame performance budget. Economy and base building are not built yet.",
     actionLabel: "Play Voxel Front",
-    version: "0.3.0",
+    version: "0.4.0",
     status: "Playable",
   },
   {
