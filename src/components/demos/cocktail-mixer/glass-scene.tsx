@@ -6,6 +6,7 @@ import { GLASS_CONFIGS, ICE_POSITIONS } from "./data";
 import { GlassSvg, rimGeometry } from "./svg/glasses";
 import { GarnishOverlay } from "./svg/garnishes";
 import { finishStops, seeded, shade } from "./palette";
+import { BOTTLE_OFFSTAGE, streamHighlightPath, streamPath, streamXAt } from "./stream";
 import { useGSAP } from "./gsap-setup";
 import {
   BOTTLE_TIP_X,
@@ -28,23 +29,24 @@ function wavePath(): string {
 const WAVE_TOP = wavePath();
 const WAVE_BAND = `${WAVE_TOP} L 320,7 L -120,7 Z`;
 
-/* Bottle drawn upright with the neck tip at (0,0); offset to the pour point. */
-function bottlePath(tx: number, ty: number): string {
-  const p = (x: number, y: number) => `${(tx + x).toFixed(1)},${(ty + y).toFixed(1)}`;
-  return [
-    `M ${p(-3.6, 3)}`,
-    `L ${p(-3.6, 20)}`,
-    `C ${p(-3.6, 27)} ${p(-12, 28)} ${p(-12, 36)}`,
-    `L ${p(-12, 84)}`,
-    `Q ${p(-12, 88)} ${p(-8, 88)}`,
-    `L ${p(8, 88)}`,
-    `Q ${p(12, 88)} ${p(12, 84)}`,
-    `L ${p(12, 36)}`,
-    `C ${p(12, 28)} ${p(3.6, 27)} ${p(3.6, 20)}`,
-    `L ${p(3.6, 3)}`,
-    "Z",
-  ].join(" ");
-}
+/*
+ * Bottle art is drawn upright with the tip of its steel pour spout at (0,0),
+ * so rotating the group about its origin keeps the spout exactly where the
+ * stream starts.
+ */
+const BOTTLE_PATH = [
+  "M -3.6,11",
+  "L -3.6,26",
+  "C -3.6,33 -12,34 -12,42",
+  "L -12,90",
+  "Q -12,94 -8,94",
+  "L 8,94",
+  "Q 12,94 12,90",
+  "L 12,42",
+  "C 12,34 3.6,33 3.6,26",
+  "L 3.6,11",
+  "Z",
+].join(" ");
 
 export function GlassScene({
   cocktail,
@@ -114,6 +116,9 @@ export function GlassScene({
       <defs>
         <clipPath id={`clip${id}`}>
           <path d={config.clip} />
+        </clipPath>
+        <clipPath id={`stream${id}`}>
+          <rect data-pour="stream-mask" x={-70} y={tipY - 3} width={340} height={0} />
         </clipPath>
         <filter
           id={`soft${id}`}
@@ -386,67 +391,78 @@ export function GlassScene({
         />
       ))}
 
-      {/* Bottle */}
-      <g data-pour="bottle" opacity={0}>
-        <g transform={`translate(${tipX} ${tipY}) scale(1.45) translate(${-tipX} ${-tipY})`}>
+      {/* Stream: a tapered parabola revealed by a moving mask */}
+      <g data-pour="stream" clipPath={`url(#stream${id})`} opacity={0}>
         <path
-          d={bottlePath(tipX, tipY)}
-          fill={`url(#bottle${id})`}
-          stroke="#e8f6ff"
-          strokeOpacity={0.45}
-          strokeWidth={1}
-        />
-        <rect
-          data-pour="bottle-body"
-          x={tipX - 10.5}
-          y={tipY + 46}
-          width={21}
-          height={40}
-          rx={2}
+          data-pour="stream-body"
+          d={streamPath(tipX, tipY, config.liquidBottom, 0)}
           fill={cocktail.ingredients[0]?.color ?? "#ffffff"}
-          fillOpacity={0.75}
         />
-        <rect x={tipX - 12} y={tipY + 52} width={24} height={20} fill="#f2ede1" fillOpacity={0.92} />
-        <rect x={tipX - 12} y={tipY + 58} width={24} height={2.4} fill="#ff5468" />
-        <rect x={tipX - 8} y={tipY + 63} width={16} height={1.2} fill="#1a2420" fillOpacity={0.45} />
-        <rect x={tipX - 8} y={tipY + 66} width={11} height={1.2} fill="#1a2420" fillOpacity={0.45} />
-        <rect x={tipX - 4.8} y={tipY + 1} width={9.6} height={4.4} rx={1} fill="#c9a24a" />
         <path
-          d={`M ${tipX - 8},${tipY + 38} L ${tipX - 8},${tipY + 82}`}
-          stroke="#ffffff"
-          strokeOpacity={0.35}
-          strokeWidth={1.6}
-          strokeLinecap="round"
+          data-pour="stream-hi"
+          d={streamHighlightPath(tipX, tipY, config.liquidBottom, 0)}
+          fill="#ffffff"
+          fillOpacity={0.5}
         />
+      </g>
+      <ellipse
+        data-pour="impact"
+        cx={streamXAt(tipX, tipY, config.liquidBottom)}
+        cy={config.liquidBottom}
+        rx={5}
+        ry={1.4}
+        fill="#ffffff"
+        fillOpacity={0.6}
+        opacity={0}
+      />
+
+      {/* Bottle */}
+      <g
+        data-pour="bottle"
+        transform={`translate(${tipX + BOTTLE_OFFSTAGE.ox} ${tipY + BOTTLE_OFFSTAGE.oy}) rotate(${BOTTLE_OFFSTAGE.angle})`}
+        opacity={0}
+      >
+        <g transform="scale(1.45)">
+          <path
+            d={BOTTLE_PATH}
+            fill={`url(#bottle${id})`}
+            stroke="#e8f6ff"
+            strokeOpacity={0.45}
+            strokeWidth={0.8}
+          />
+          <rect
+            data-pour="bottle-body"
+            x={-10.6}
+            y={42}
+            width={21.2}
+            height={50.5}
+            rx={2}
+            fill={cocktail.ingredients[0]?.color ?? "#ffffff"}
+            fillOpacity={0.5}
+          />
+          <rect x={-12} y={56} width={24} height={21} fill="#f2ede1" fillOpacity={0.93} />
+          <rect x={-12} y={62} width={24} height={2.4} fill="#ff5468" />
+          <rect x={-8} y={67.5} width={16} height={1.2} fill="#1a2420" fillOpacity={0.45} />
+          <rect x={-8} y={70.5} width={11} height={1.2} fill="#1a2420" fillOpacity={0.45} />
+          <path
+            d="M -8,44 L -8,88"
+            stroke="#ffffff"
+            strokeOpacity={0.35}
+            strokeWidth={1.4}
+            strokeLinecap="round"
+          />
+          {/* Rubber collar + steel speed pourer */}
+          <rect x={-4.6} y={6.5} width={9.2} height={5} rx={1.2} fill="#1d2328" />
+          <path d="M -1.1,0 L 1.1,0 L 1.8,7 L -1.8,7 Z" fill="#c9ced6" />
+          <path d="M -0.5,0.6 L -0.9,6.4" stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.5} />
         </g>
       </g>
-
-      {/* Stream */}
-      <path
-        data-pour="stream"
-        d={`M ${tipX - 1},${tipY + 2} L ${tipX - 6},${config.liquidBottom}`}
-        stroke={cocktail.ingredients[0]?.color ?? "#ffffff"}
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        fill="none"
-        opacity={0}
-      />
-      <path
-        data-pour="stream-hi"
-        d={`M ${tipX - 1},${tipY + 2} L ${tipX - 6},${config.liquidBottom}`}
-        stroke="#ffffff"
-        strokeWidth={0.8}
-        strokeLinecap="round"
-        fill="none"
-        opacity={0}
-        transform="translate(-0.6 0)"
-      />
 
       {Array.from({ length: 5 }, (_, i) => (
         <circle
           key={`splash-${i}`}
           data-pour="splash"
-          cx={tipX - 6}
+          cx={streamXAt(tipX, tipY, config.liquidBottom)}
           cy={config.liquidBottom}
           r={i % 2 ? 1.3 : 1.8}
           fill={cocktail.ingredients[0]?.color ?? "#ffffff"}

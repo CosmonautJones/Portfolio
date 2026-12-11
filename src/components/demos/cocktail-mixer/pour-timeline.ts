@@ -1,6 +1,13 @@
 import type { Cocktail, MixMethod } from "./types";
 import { gsap } from "./gsap-setup";
 import { GLASS_CONFIGS, ICE_POSITIONS, measureOunces } from "./data";
+import {
+  BOTTLE_OFFSTAGE,
+  POUR_ANGLE,
+  streamHighlightPath,
+  streamPath,
+  streamXAt,
+} from "./stream";
 
 /* ─── Snapshot contract (drives the recipe ticket) ──────────────────── */
 
@@ -17,7 +24,7 @@ export interface PourSnapshot {
 
 export const POUR_INTRO = 0.35;
 export const ICE_INTRO = 0.75;
-export const POUR_SLOT = 0.85;
+export const POUR_SLOT = 0.95;
 export const GARNISH_DURATION = 0.55;
 export const POUR_FINISH = 0.3;
 
@@ -127,9 +134,10 @@ function applyFinishedState(root: Element, cocktail: Cocktail): void {
   });
 
   setIf(pourEl(root, "mix"), { opacity: 1 });
-  setIf(pourAll(root, "bottle"), { opacity: 0 });
+  pourAll(root, "bottle").forEach((b) => b.setAttribute("opacity", "0"));
   setIf(pourEl(root, "stream"), { opacity: 0 });
   setIf(pourEl(root, "stream-hi"), { opacity: 0 });
+  setIf(pourEl(root, "impact"), { opacity: 0 });
   setIf(pourAll(root, "splash"), { opacity: 0 });
   setIf(pourAll(root, "bubble"), { opacity: 0 });
   setIf(pourEl(root, "swirl"), { opacity: 0 });
@@ -398,7 +406,7 @@ export function buildPourTimeline({
 
   const { config, tops, floor } = liquidLevels(cocktail);
   const tl = gsap.timeline({
-    defaults: { ease: "power3.out", immediateRender: false },
+    defaults: { ease: "power3.out", immediateRender: false, lazy: false },
   });
   const tipX = BOTTLE_TIP_X;
   const tipY = bottleTipY(cocktail);
@@ -406,7 +414,10 @@ export function buildPourTimeline({
   const bottle = pourEl(root, "bottle");
   const bottleBody = pourEl(root, "bottle-body");
   const stream = pourEl(root, "stream");
+  const streamBody = pourEl(root, "stream-body");
   const streamHi = pourEl(root, "stream-hi");
+  const streamMask = pourEl(root, "stream-mask");
+  const impact = pourEl(root, "impact");
   const wave = pourEl(root, "wave");
   const glass = pourEl(root, "glass");
   const garnish = pourEl(root, "garnish");
@@ -423,9 +434,33 @@ export function buildPourTimeline({
   const iced = config.hasIce && ice.length > 0;
 
   /* Reset to an empty glass. */
-  setIf(bottle, { opacity: 0, x: 60, y: -50, rotation: 0, svgOrigin: `${tipX} ${tipY}` });
-  setIf(stream, { drawSVG: "0% 0%", opacity: 0 });
-  setIf(streamHi, { drawSVG: "0% 0%", opacity: 0 });
+  /*
+   * The bottle art is drawn with its spout at (0,0). Its transform is built
+   * by hand from this state so the spout lands exactly on the pour point
+   * (tipX, tipY), where the stream starts.
+   */
+  const pose = { ...BOTTLE_OFFSTAGE, opacity: 0 };
+  const applyPose = () => {
+    if (!bottle) return;
+    bottle.setAttribute(
+      "transform",
+      `translate(${(tipX + pose.ox).toFixed(2)} ${(tipY + pose.oy).toFixed(2)}) rotate(${pose.angle.toFixed(2)})`
+    );
+    bottle.setAttribute("opacity", pose.opacity.toFixed(3));
+  };
+  applyPose();
+
+  const maskTop = tipY - 3;
+  const floorY = config.liquidBottom;
+  const streamShapes = [0, 2.1, 4.2].map((phase) => streamPath(tipX, tipY, floorY, phase));
+  const highlightShapes = [0, 2.1, 4.2].map((phase) =>
+    streamHighlightPath(tipX, tipY, floorY, phase)
+  );
+  const landX = (y: number) => streamXAt(tipX, tipY, y);
+
+  setIf(stream, { opacity: 0 });
+  setIf(streamMask, { attr: { y: maskTop, height: 0 } });
+  setIf(impact, { opacity: 0 });
   setIf(splashes, { opacity: 0, x: 0, y: 0 });
   setIf(bubbles, { opacity: 0, x: 0, y: 0, scale: 0.5, transformOrigin: "50% 50%" });
   setIf(sparks, { opacity: 0, x: 0, y: 0 });
@@ -470,8 +505,14 @@ export function buildPourTimeline({
     const layer = pourEl(root, `liquid-${i}`);
     const base = i === 0 ? config.liquidBottom : tops[i - 1];
     const top = tops[i];
-    const streamEnd = base - 2;
-    const streamD = `M ${tipX - 1},${tipY + 2} C ${tipX - 2},${tipY + 18} ${tipX - 6},${(tipY + streamEnd) / 2} ${tipX - 6},${streamEnd}`;
+
+    // Beats within the slot.
+    const enterAt = at + 0.02;
+    const tiltAt = at + 0.24;
+    const flowAt = at + 0.34; // liquid leaves the spout
+    const landAt = at + 0.47; // stream reaches the surface
+    const fillEnd = at + 0.82;
+    const cutAt = at + 0.8; // bottle tips back, flow stops
 
     tl.addLabel(`pour-${i}`, at);
     tl.call(
@@ -480,88 +521,141 @@ export function buildPourTimeline({
       at
     );
 
-    if (bottleBody) {
-      tl.set(bottleBody, { attr: { fill: ing.color } }, at);
-    }
-    if (stream) {
-      tl.set(stream, { attr: { d: streamD, stroke: ing.color } }, at);
-    }
-    if (streamHi) {
-      tl.set(streamHi, { attr: { d: streamD } }, at);
-    }
+    if (bottleBody) tl.set(bottleBody, { attr: { fill: ing.color } }, at);
+    if (streamBody) tl.set(streamBody, { attr: { fill: ing.color, d: streamShapes[0] } }, at);
+    if (streamHi) tl.set(streamHi, { attr: { d: highlightShapes[0] } }, at);
 
-    /* Bottle sweeps in from the upper right and tips. */
+    /* Bottle: one arc in, settle into the pour, one arc out. */
     if (bottle) {
       tl.fromTo(
-        bottle,
-        { opacity: 0, x: 60, y: -50, rotation: -20 },
+        pose,
+        { ...BOTTLE_OFFSTAGE, opacity: 0 },
         {
-          duration: 0.24,
+          ox: 10,
+          oy: -12,
+          angle: -72,
           opacity: 1,
-          x: 0,
-          y: 0,
-          rotation: -62,
+          duration: 0.24,
           ease: "power2.out",
-          svgOrigin: `${tipX} ${tipY}`,
+          onUpdate: applyPose,
         },
-        at
+        enterAt
       );
       tl.to(
-        bottle,
-        { duration: 0.16, rotation: -122, ease: "power2.inOut", svgOrigin: `${tipX} ${tipY}` },
-        at + 0.18
+        pose,
+        { ox: 0, oy: 0, angle: POUR_ANGLE, duration: 0.14, ease: "power2.inOut", onUpdate: applyPose },
+        tiltAt
+      );
+      // The glug: the bottle rocks a touch as it pours.
+      tl.to(
+        pose,
+        {
+          angle: POUR_ANGLE - 2.5,
+          oy: -0.6,
+          duration: 0.09,
+          ease: "sine.inOut",
+          yoyo: true,
+          repeat: 3,
+          onUpdate: applyPose,
+        },
+        tiltAt + 0.14
+      );
+      tl.to(
+        pose,
+        {
+          ...BOTTLE_OFFSTAGE,
+          opacity: 0,
+          duration: 0.17,
+          ease: "power2.in",
+          onUpdate: applyPose,
+        },
+        cutAt
       );
     }
 
-    /* Stream falls, then the layer rises under it. */
+    /* Stream: leading edge falls from the spout, ends on the rising surface,
+       then the tail drops in once the bottle tips back. */
     if (stream) {
+      tl.set(stream, { opacity: 1 }, flowAt);
+      tl.set(stream, { opacity: 0 }, cutAt + 0.14);
+    }
+    if (streamMask) {
       tl.fromTo(
-        stream,
-        { drawSVG: "0% 0%", opacity: 0, attr: { "stroke-width": 2.4 } },
-        { duration: 0.18, drawSVG: "0% 100%", opacity: 0.95, ease: "power1.in" },
-        at + 0.3
+        streamMask,
+        { attr: { y: maskTop, height: 0 } },
+        { attr: { height: base - maskTop }, duration: landAt - flowAt, ease: "power2.in" },
+        flowAt
       );
       tl.to(
-        stream,
-        { duration: 0.09, attr: { "stroke-width": 3.6 }, ease: "sine.inOut", yoyo: true, repeat: 3 },
-        at + 0.38
+        streamMask,
+        { attr: { height: top - maskTop }, duration: fillEnd - landAt, ease: "power2.inOut" },
+        landAt
+      );
+      tl.to(
+        streamMask,
+        { attr: { y: top, height: 0 }, duration: 0.13, ease: "power2.in" },
+        cutAt
+      );
+    }
+    if (streamBody) {
+      tl.to(
+        streamBody,
+        { attr: { d: streamShapes[1] }, duration: 0.11, ease: "sine.inOut", yoyo: true, repeat: 3 },
+        flowAt
       );
     }
     if (streamHi) {
-      tl.fromTo(
+      tl.to(
         streamHi,
-        { drawSVG: "0% 0%", opacity: 0 },
-        { duration: 0.18, drawSVG: "0% 100%", opacity: 0.45, ease: "power1.in" },
-        at + 0.3
+        { attr: { d: highlightShapes[2] }, duration: 0.13, ease: "sine.inOut", yoyo: true, repeat: 2 },
+        flowAt
       );
     }
+
+    /* Where the stream lands: a churning ripple that rides the surface up. */
+    if (impact) {
+      tl.set(
+        impact,
+        { attr: { cx: landX(base), cy: base, rx: 3 }, opacity: 0 },
+        landAt
+      );
+      tl.to(impact, { opacity: 0.9, duration: 0.06 }, landAt);
+      tl.to(
+        impact,
+        { attr: { cx: landX(top), cy: top }, duration: fillEnd - landAt, ease: "power2.inOut" },
+        landAt
+      );
+      tl.to(
+        impact,
+        { attr: { rx: 7 }, duration: 0.08, ease: "sine.inOut", yoyo: true, repeat: 3 },
+        landAt
+      );
+      tl.to(impact, { opacity: 0, attr: { rx: 10 }, duration: 0.18, ease: "power1.out" }, cutAt + 0.1);
+    }
+
     if (layer) {
-      tl.set(layer, { attr: { y: base, height: floor - base } }, at + 0.44);
+      tl.set(layer, { attr: { y: base, height: floor - base } }, landAt);
       tl.to(
         layer,
-        {
-          duration: 0.36,
-          attr: { y: top, height: floor - top },
-          ease: "power2.inOut",
-        },
-        at + 0.44
+        { duration: fillEnd - landAt, attr: { y: top, height: floor - top }, ease: "power2.inOut" },
+        landAt
       );
     }
     if (wave) {
-      tl.set(wave, { attr: { fill: ing.color } }, at + 0.44);
-      tl.to(wave, { duration: 0.18, opacity: 1 }, at + 0.44);
+      tl.set(wave, { attr: { fill: ing.color } }, landAt);
+      tl.to(wave, { duration: 0.18, opacity: 1 }, landAt);
       tl.fromTo(
         wave,
         { y: base },
-        { duration: 0.36, y: top, ease: "power2.inOut" },
-        at + 0.44
+        { duration: fillEnd - landAt, y: top, ease: "power2.inOut" },
+        landAt
       );
     }
     if (glow) {
       tl.to(
         glow,
         { duration: 0.4, opacity: 0.12 + ((i + 1) / count) * 0.6, ease: "sine.out" },
-        at + 0.44
+        landAt
       );
     }
     if (iced) {
@@ -570,13 +664,14 @@ export function buildPourTimeline({
         tl.to(
           cube,
           { duration: 0.45, y: iceFloatY(cocktail, ci, top), ease: "sine.out" },
-          at + 0.5 + ci * 0.04
+          landAt + 0.06 + ci * 0.04
         );
       });
     }
 
+    /* First contact throws droplets up from the landing point. */
     splashes.forEach((dot, di) => {
-      tl.set(dot, { attr: { fill: ing.color, cx: tipX - 6, cy: base } }, at + 0.46);
+      tl.set(dot, { attr: { fill: ing.color, cx: landX(base), cy: base } }, landAt);
       tl.fromTo(
         dot,
         { opacity: 0.95, x: 0, y: 0 },
@@ -584,55 +679,32 @@ export function buildPourTimeline({
           duration: 0.42,
           opacity: 0,
           physics2D: {
-            velocity: 55 + di * 16,
-            angle: di % 2 ? -60 - di * 6 : -120 + di * 6,
+            velocity: 50 + di * 15,
+            angle: di % 2 ? -62 - di * 6 : -118 + di * 6,
             gravity: 480,
           },
           ease: "none",
         },
-        at + 0.46
+        landAt + di * 0.025
       );
     });
 
+    /* Bubbles driven down by the stream wobble back up beside it. */
     bubbles.forEach((bubble, bi) => {
-      tl.set(bubble, { attr: { cx: tipX - 18 + bi * 9, cy: top + 10 } }, at + 0.52);
+      const bx = landX(top) + (bi - 2) * 4.5;
+      tl.set(bubble, { attr: { cx: bx, cy: top + 12 + (bi % 3) * 4 } }, landAt + 0.1);
       tl.fromTo(
         bubble,
-        { opacity: 0.8, y: 4, scale: 0.4 },
-        { duration: 0.42, y: -8 - bi * 2, scale: 1, opacity: 0, ease: "power1.out" },
-        at + 0.52 + bi * 0.04
+        { opacity: 0.8, y: 0, scale: 0.4 },
+        { duration: 0.45, y: -10 - bi * 2, scale: 1, opacity: 0, ease: "power1.out" },
+        landAt + 0.1 + bi * 0.05
       );
     });
-
-    /* Cut the stream from the top, tip the bottle back, exit. */
-    if (stream) {
-      tl.to(stream, { duration: 0.14, drawSVG: "100% 100%", ease: "power1.in" }, at + 0.62);
-      tl.set(stream, { opacity: 0 }, at + 0.76);
-    }
-    if (streamHi) {
-      tl.to(streamHi, { duration: 0.14, drawSVG: "100% 100%", ease: "power1.in" }, at + 0.62);
-      tl.set(streamHi, { opacity: 0 }, at + 0.76);
-    }
-    if (bottle) {
-      tl.to(
-        bottle,
-        {
-          duration: 0.2,
-          rotation: -30,
-          x: 50,
-          y: -45,
-          opacity: 0,
-          ease: "power2.in",
-          svgOrigin: `${tipX} ${tipY}`,
-        },
-        at + 0.64
-      );
-    }
 
     tl.call(
       () => onSnapshot({ pouredCount: i + 1, activePour: null, phase: "pour", allDone: false }),
       undefined,
-      at + 0.76
+      cutAt + 0.13
     );
   });
 

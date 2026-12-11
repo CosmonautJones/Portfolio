@@ -2,8 +2,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { COCKTAILS, THE_COSMONAUT } from "../data";
 import {
+  BOTTLE_TIP_X as bottleTipX,
+  bottleTipY,
   buildPourTimeline,
   killPourTimeline,
+  liquidLevels,
   pourDuration,
   type PourSnapshot,
 } from "../pour-timeline";
@@ -127,12 +130,12 @@ describe("buildPourTimeline", () => {
     root.remove();
   });
 
-  it("serves a three-ingredient recipe in under 5 seconds", () => {
+  it("serves a three-ingredient recipe in under 5.5 seconds", () => {
     const margarita = COCKTAILS[0];
     expect(margarita.ingredients).toHaveLength(3);
     const { snapshots, duration } = collectSnapshots(margarita);
-    expect(duration).toBeLessThan(5);
-    expect(pourDuration(3, "stirred", true)).toBeLessThan(5.5);
+    expect(duration).toBeLessThan(5.5);
+    expect(pourDuration(3, "stirred", true)).toBeLessThan(6);
     expect(snapshots.at(-1)).toEqual({
       pouredCount: 3,
       activePour: null,
@@ -195,6 +198,58 @@ describe("buildPourTimeline", () => {
     shaken.kill();
     builtRoot.remove();
     shakenRoot.remove();
+  });
+
+  it("holds the bottle's spout on the pour point while pouring", () => {
+    const margarita = COCKTAILS[0];
+    const root = mountRoot(margarita.ingredients.length);
+    const bottle = root.querySelector('[data-pour="bottle"]')!;
+    const timeline = buildPourTimeline({
+      root,
+      cocktail: margarita,
+      reducedMotion: false,
+      onSnapshot: vi.fn(),
+    });
+    // Mid-pour of the first ingredient. The bottle pose is applied from
+    // onUpdate, so seek with callbacks on, as real playback does.
+    timeline.seek(timeline.labels["pour-0"] + 0.6, false);
+    const match = bottle
+      .getAttribute("transform")!
+      .match(/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)/)!;
+    const [x, y, angle] = match.slice(1).map(Number);
+    expect(x).toBeCloseTo(bottleTipX, 0);
+    expect(Math.abs(y - bottleTipY(margarita))).toBeLessThan(1);
+    expect(angle).toBeLessThan(-120);
+    expect(angle).toBeGreaterThan(-130);
+    expect(bottle.getAttribute("opacity")).toBe("1.000");
+    killPourTimeline(timeline);
+    root.remove();
+  });
+
+  it("ends the stream at the liquid surface and lets the tail drop in", () => {
+    const margarita = COCKTAILS[0];
+    const root = mountRoot(margarita.ingredients.length);
+    const mask = svgEl("rect");
+    mask.setAttribute("data-pour", "stream-mask");
+    root.append(mask);
+    const timeline = buildPourTimeline({
+      root,
+      cocktail: margarita,
+      reducedMotion: false,
+      onSnapshot: vi.fn(),
+    });
+    const { tops } = liquidLevels(margarita);
+    const start = timeline.labels["pour-0"];
+
+    timeline.seek(start + 0.82);
+    const bottom = Number(mask.getAttribute("y")) + Number(mask.getAttribute("height"));
+    expect(bottom).toBeCloseTo(tops[0], 0);
+
+    timeline.seek(start + 0.94);
+    expect(Number(mask.getAttribute("height"))).toBeCloseTo(0, 1);
+    expect(Number(mask.getAttribute("y"))).toBeCloseTo(tops[0], 0);
+    killPourTimeline(timeline);
+    root.remove();
   });
 
   it("drives a bar spoon for stirred drinks", () => {
