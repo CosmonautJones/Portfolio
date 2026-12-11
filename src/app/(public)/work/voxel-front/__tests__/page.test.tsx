@@ -17,8 +17,8 @@ describe("Voxel Front case study", () => {
     expect(play.getAttribute("href")).toBe("/voxel-front/index.html");
     const code = screen.getByRole("link", { name: "Read code" });
     expect(code.getAttribute("href")).toBe("https://github.com/CosmonautJones/voxel-front");
-    expect(screen.getAllByRole("img")).toHaveLength(8);
-    for (const shot of ["plans", "house", "craters", "line", "night", "smoke", "breach"]) {
+    expect(screen.getAllByRole("img")).toHaveLength(10);
+    for (const shot of ["plans", "house", "craters", "line", "night", "smoke", "breach", "cutaway", "path"]) {
       expect(existsSync(path.join(process.cwd(), "public", "projects", `voxel-front-${shot}.jpg`))).toBe(true);
     }
   });

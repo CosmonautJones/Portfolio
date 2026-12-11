@@ -56,6 +56,16 @@ const GALLERY = [
     caption: "The moment an engineers' charge blows a doorway in an office wall; the riflemen waiting to go through it stand off to one side.",
     alt: "A flash and flying blocks at the foot of a red brick office, with blue engineers and riflemen gathered at a corner nearby",
   },
+  {
+    src: "/projects/voxel-front-cutaway.jpg",
+    caption: "The cutaway (V): a house with blue riflemen in it is cut open at the window sills, so you can watch them hold it.",
+    alt: "A stone house with its walls cut away at waist height, blue soldiers inside at the windows and red soldiers out on the grass",
+  },
+  {
+    src: "/projects/voxel-front-path.jpg",
+    caption: "A route drawn by dragging from a squad: three squads share the path and fan out at its end, with a dot where each man will stand.",
+    alt: "Blue rifle squads in white rings with a dashed numbered route winding between houses, ending in rows of small blue dots",
+  },
 ];
 
 const SECTIONS = [
@@ -67,7 +77,7 @@ const SECTIONS = [
   {
     heading: "Plan, then let it play out",
     body:
-      "• Six unit types: riflemen, rocket teams, tanks, howitzers, two-man sniper teams and three-man engineer squads, bought from a 2,000 to unlimited budget\n• Click a squad, then the map, to give it waypoints; click a building to send it in to hold it, or, for engineers, a wall to blow a doorway through\n• Click one of a squad's own waypoints to have it throw smoke there and run the next leg under it\n• Fight by day, at dusk, at night or in fog\n• Drag a box round several squads to send them together in a line or a column, and they keep pace on the way\n• Auto-fill spends a side's budget on a mixed army with its own plans: some squads hold, some flank, and up to two take the houses nearest the middle\n• Squads without orders hunt the nearest enemy they know about\n• During the battle the speed runs from half to four times, and a director camera follows the fighting",
+      "• Six unit types: riflemen, rocket teams, tanks, howitzers, two-man sniper teams and three-man engineer squads, bought from a 2,000 to unlimited budget\n• Click a squad, then the map, to give it waypoints; click a building to send it in to hold it, or, for engineers, a wall to blow a doorway through\n• Click one of a squad's own waypoints to have it throw smoke there and run the next leg under it\n• Fight by day, at dusk, at night or in fog\n• Drag a box round several squads to send them together, fanned out across the march, and they keep pace on the way\n• Drag from a selected squad to draw its route down an alley in one go; small dots on the ground show where each man will stand\n• Press V to cut open the buildings your men are in and watch them at the windows\n• Auto-fill spends a side's budget on a mixed army with its own plans: some squads hold, some flank, and up to two take the houses nearest the middle\n• Squads without orders hunt the nearest enemy they know about\n• During the battle the speed runs from half to four times, and a director camera follows the fighting",
   },
   {
     heading: "Everything is made of blocks",
@@ -87,12 +97,12 @@ const SECTIONS = [
   {
     heading: "How it's built",
     body:
-      "Plain ES modules with Three.js r160 as the only dependency, and no build step. The voxel engine (world grid, structural solver, rigid-body physics, effects and audio) is the one from Voxel Demolition, used unchanged but for one lighting hook; the game sits on top in its own modules for units, navigation, routes, buildings, terrain and the interface. Units route on a 1 m flow field that is rebuilt as walls fall. The tilt-shift is a two-pass blur whose radius grows with distance from a focus band, and it narrows as the camera pulls out so the wide view reads as the smallest model. Bloom and a colour grade go on top. Sound effects were made with ElevenLabs, with Web Audio synthesis playing until each clip arrives. About 170 in-browser checks, driven through Playwright, cover sight lines, routing, building occupation, craters, formations, suppression, smoke, night and fog, breaching, stand-offs and a performance budget per frame.",
+      "Plain ES modules with Three.js r160 as the only dependency, and no build step. The voxel engine (world grid, structural solver, rigid-body physics, effects and audio) is the one from Voxel Demolition, used unchanged but for two hooks (one for the night lighting, one for the cutaway's shader cut); the game sits on top in its own modules for units, navigation, routes, buildings, terrain and the interface. Units route on a 1 m flow field that is rebuilt as walls fall. The tilt-shift is a two-pass blur whose radius grows with distance from a focus band, and it narrows as the camera pulls out so the wide view reads as the smallest model. Bloom and a colour grade go on top. Sound effects were made with ElevenLabs, with Web Audio synthesis playing until each clip arrives. About 200 in-browser checks, driven through Playwright, cover sight lines, routing, drawn paths, building occupation, the cutaway, craters, formations, suppression, smoke, night and fog, breaching, stand-offs and a performance budget per frame.",
   },
   {
     heading: "What's next",
     body:
-      "Next come easier orders: seeing inside buildings, drawing a route by dragging, and simpler formations. After that the rest of the strategy game: an economy and base building, a computer opponent to play skirmishes against, and a campaign.",
+      "Next comes the rest of the strategy game: an economy and base building, a computer opponent to play skirmishes against, and a campaign.",
   },
 ];
 
