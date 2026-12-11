@@ -95,7 +95,7 @@ function DrinkCard({
             "--drink": cocktail.color,
           } as CSSProperties
         }
-        className="mixer-card group relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0c1118]/80 p-4 text-left outline-none backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:[border-color:color-mix(in_srgb,var(--drink),transparent_35%)] hover:[box-shadow:0_24px_60px_-28px_var(--drink)] focus-visible:[border-color:var(--drink)] focus-visible:[box-shadow:0_0_0_2px_var(--drink)] sm:p-5"
+        className="mixer-card group relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0c1118]/95 p-4 text-left outline-none transition-[border-color,box-shadow] duration-300 hover:[border-color:color-mix(in_srgb,var(--drink),transparent_35%)] hover:[box-shadow:0_24px_60px_-28px_var(--drink)] focus-visible:[border-color:var(--drink)] focus-visible:[box-shadow:0_0_0_2px_var(--drink)] sm:p-5"
       >
         <span
           className="mixer-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent"
@@ -192,7 +192,10 @@ function CosmonautBanner({
         style={{ rotateX: tilt.rotateX, rotateY: tilt.rotateY }}
         className="mixer-card mixer-nebula group relative flex w-full cursor-pointer flex-col items-center gap-5 overflow-hidden rounded-lg border border-[#a78bfa]/50 p-5 text-left shadow-[0_0_0_1px_rgba(167,139,250,0.15),0_30px_80px_-30px_rgba(139,92,246,0.8)] outline-none focus-visible:[box-shadow:0_0_0_2px_#a78bfa] sm:flex-row sm:gap-8 sm:p-6"
       >
-        <span className="mixer-stars pointer-events-none absolute inset-0 opacity-80" aria-hidden="true" />
+        <span className="mixer-nebula-layer pointer-events-none" aria-hidden="true" />
+        <span className="mixer-stars-mask pointer-events-none absolute inset-0 opacity-80" aria-hidden="true">
+          <span className="mixer-stars" />
+        </span>
         <span
           className="mixer-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent"
           aria-hidden="true"
@@ -241,7 +244,7 @@ export function SelectionGrid({
       className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
       initial="hidden"
       animate="visible"
-      exit={{ opacity: 0, y: -12, filter: "blur(6px)", transition: { duration: 0.28 } }}
+      exit={{ opacity: 0, y: -12, transition: { duration: 0.24 } }}
       variants={{ visible: { transition: { staggerChildren: 0.07 } } }}
     >
       {house.map((cocktail, i) => (

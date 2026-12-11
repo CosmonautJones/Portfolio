@@ -98,7 +98,7 @@ function OrderTicket({
 
   return (
     <motion.div
-      className="relative flex flex-col rounded-lg border border-white/10 bg-[#0c1118]/85 p-5 backdrop-blur-sm sm:p-6"
+      className="relative flex flex-col rounded-lg border border-white/10 bg-[#0c1118]/95 p-5 sm:p-6"
       initial={{ opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.7, ease: EASE, delay: 0.1 }}
@@ -283,7 +283,7 @@ export function RecipeView({
       className="flex flex-col gap-4"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12, filter: "blur(6px)", transition: { duration: 0.28 } }}
+      exit={{ opacity: 0, y: -12, transition: { duration: 0.24 } }}
       transition={{ duration: 0.5, ease: EASE }}
     >
       <div className="flex items-center justify-between gap-3">

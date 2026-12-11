@@ -21,7 +21,18 @@ const STAGE_STYLES = `
     radial-gradient(50rem 24rem at 50% 115%, rgba(92, 240, 166, 0.06), transparent 70%),
     linear-gradient(180deg, #0a0e16 0%, #07090d 55%, #090a0f 100%);
 }
+/*
+ * Starfield is static on purpose. Animating it (background-position, or
+ * even a transformed masked layer) repainted the whole stage and dropped
+ * the idle menu from 60 to 18-37 fps on machines without GPU raster.
+ */
+.mixer-stars-mask {
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.55) 45%, transparent 85%);
+}
 .mixer-stars {
+  position: absolute;
+  inset: 0;
   background-image:
     radial-gradient(1px 1px at 22px 34px, rgba(255,255,255,.75), transparent 60%),
     radial-gradient(1px 1px at 140px 80px, rgba(255,255,255,.5), transparent 60%),
@@ -30,10 +41,7 @@ const STAGE_STYLES = `
     radial-gradient(1.2px 1.2px at 260px 40px, rgba(255,210,220,.55), transparent 60%),
     radial-gradient(1px 1px at 300px 230px, rgba(255,255,255,.4), transparent 60%);
   background-size: 320px 260px;
-  mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.55) 45%, transparent 85%);
-  animation: mixer-stars 140s linear infinite;
 }
-@keyframes mixer-stars { to { background-position: -640px 260px; } }
 
 .mixer-neon-blue {
   color: #e6f7ff;
@@ -75,12 +83,18 @@ const STAGE_STYLES = `
 }
 @keyframes mixer-static { to { background-position: 0 -18px; } }
 
-.mixer-nebula {
+/* Nebula: a wide gradient layer that slides by transform (no repaints). */
+.mixer-nebula { isolation: isolate; background: #120a2e; }
+.mixer-nebula-layer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 260%;
+  z-index: -1;
   background: linear-gradient(115deg, #120a2e, #3b1d8f 30%, #7c1d7a 55%, #1b2a6b 80%, #120a2e);
-  background-size: 260% 260%;
+  will-change: transform;
   animation: mixer-nebula 14s ease-in-out infinite;
 }
-@keyframes mixer-nebula { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes mixer-nebula { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-61.5%, 0, 0); } }
 
 .mixer-cursor { animation: mixer-cursor 1s steps(1) infinite; }
 @keyframes mixer-cursor { 50% { opacity: 0; } }
@@ -209,7 +223,9 @@ export function CocktailMixer() {
       className="mixer-stage relative isolate mx-auto max-w-5xl scroll-mt-24 overflow-hidden rounded-xl border border-white/10 text-[#ece9df] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.8)]"
     >
       <style dangerouslySetInnerHTML={{ __html: STAGE_STYLES }} />
-      <div className="mixer-stars pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+      <div className="mixer-stars-mask pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+        <div className="mixer-stars" />
+      </div>
       <div
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-[#4cc9ff]/60 to-transparent"
         aria-hidden="true"
