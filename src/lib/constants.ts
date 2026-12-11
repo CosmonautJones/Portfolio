@@ -223,7 +223,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Voxel Front",
     playground: true,
-    description: "A tilt-shift miniature battle simulator on the Voxel Demolition engine. Plan each squad's route and smoke, send infantry into houses and engineers through walls, and fight by day, at night under flares, or in fog.",
+    description: "A tilt-shift miniature RTS on the Voxel Demolition engine. Take supply flags, have engineers build a base block by block and beat a red commander in a skirmish, or plan a pure battle: routes, smoke, houses to hold and walls to blow, by day, at night or in fog.",
     image: "/projects/voxel-front.jpg",
     tags: ["Three.js", "Voxel physics", "Pathfinding", "Web Audio"],
     liveUrl: "/voxel-front/index.html",
@@ -232,9 +232,9 @@ export const PROJECTS: Project[] = [
     role: "Browser game",
     featured: false,
     proof:
-      "Plain ES modules and Three.js with no build step. Every wall, hedge and soldier is breakable voxels, buildings fall under the engine's structural solver, and units route on a flow field that is rebuilt as walls come down. About 200 in-browser checks cover sight lines, routing, drawn paths, building occupation, the cutaway, smoke, night and fog, breaching and a per-frame performance budget. Economy and base building are not built yet.",
+      "Plain ES modules and Three.js with no build step. Every wall, hedge and soldier is breakable voxels, buildings fall under the engine's structural solver, and units route on a flow field that is rebuilt as walls come down. About 250 in-browser checks cover sight lines, routing, drawn paths, building occupation, the cutaway, smoke, night and fog, breaching, supply, building, production, the commander and a per-frame performance budget. The campaign is not built yet.",
     actionLabel: "Play Voxel Front",
-    version: "0.5.0",
+    version: "0.6.0",
     status: "Playable",
   },
   {
