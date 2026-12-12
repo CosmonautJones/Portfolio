@@ -5,6 +5,7 @@ import { raycast } from '../world.js';
 import { VOXM } from '../fx.js';
 import { TEAMS, TYPES, ORDER, BUDGETS, MAP_M, ZONES, ZZ } from './config.js';
 import { soldierGeo, legGeo, makeTank, makeGun, SS } from './models.js';
+import { MASS } from '../constants.js';
 import { MAPS } from './map.js';
 import { cam, groundPick } from './camera.js';
 import { TS } from './post.js';
@@ -21,10 +22,10 @@ import { pin, unpin } from './worldui.js';
 
 const $ = id => document.getElementById(id);
 // team: the side Auto-fill and Clear act on; group: the selected squads (one, from a click, or several, from a dragged
-// box); sel: the selected squad when there is exactly one; aim: where the selected squads' men would stand for a click
-// where the pointer is ([{ team, spots }], see actions.preview)
+// box); sel: the selected squad when there is exactly one; aim: the shared destination
+// under the pointer ({ team, x, z }, see actions.preview)
 export const ui = {
-  team: 0, tool: 'rifle', card: null, budget: 1, hover: null, msgT: 0, group: [], aim: null, draft: null, build: null, bsel: null,   // bsel: the player's building selected, to buy from   // build: the building being placed, by the selected engineers
+  form: 'line', team: 0, tool: 'rifle', card: null, budget: 1, hover: null, msgT: 0, group: [], aim: null, draft: null, build: null, bsel: null,   // bsel: the player's building selected, to buy from   // build: the building being placed, by the selected engineers
   get sel() { return this.group.length === 1 ? this.group[0] : null; }, set sel(g) { this.group = g == null ? [] : [g]; },
 };
 export const sideAt = x => x < MAP_M / 2 ? 0 : 1;   // a unit dropped in the west is blue's, in the east red's
@@ -63,11 +64,26 @@ const palette = () => ORDER.map((k, i) => `<button class="card${ORDER.length % 2
 // ───────────────────────── panel
 export function initUI(actions) {
   A = actions;
-  $('modes').innerHTML = ['Battle', 'Skirmish', 'Campaign'].map((m, i) => `<button data-mode="${i}">${m}</button>`).join('');
+  $('modes').innerHTML = (MAP_M > 96 ? ['Battle', 'Skirmish'] : ['Battle', 'Skirmish', 'Campaign']).map((m, i) => `<button data-mode="${i}">${m}</button>`).join('');
   $('modes').onclick = e => { const b = e.target.closest('button'); if (b) A.setMode(+b.dataset.mode); };
   $('maps').innerHTML = MAPS.map((m, i) => `<button data-map="${i}" title="${m.blurb}">${m.name}</button>`).join('');
   $('budgets').innerHTML = BUDGETS.map((b, i) => `<button data-bud="${i}">${b.n}</button>`).join('');
   $('cards').innerHTML = palette();
+  const scale = $('scale');
+  scale.textContent = MAP_M > 96 ? 'Classic maps · 96 × 96' : 'Large maps · 160 × 160';
+  $('mass').hidden = MAP_M === 96;
+  $('mass').textContent = MASS ? 'Load 546 units' : 'Load 910 units';
+  $('mass').onclick = () => {
+    const url = new URL(location.href);
+    if (MASS) url.searchParams.delete('army'); else url.searchParams.set('army', 'mass');
+    location.assign(url);
+  };
+  scale.onclick = () => {
+    const url = new URL(location.href);
+    url.searchParams.delete('army');
+    if (MAP_M > 96) url.searchParams.delete('front'); else url.searchParams.set('front', 'large');
+    location.assign(url);
+  };
   $('maps').onclick = e => { const b = e.target.closest('button'); if (b) A.setMap(+b.dataset.map); };
   $('conds').innerHTML = COND.map((c, i) => `<button data-cond="${i}">${c}</button>`).join('');
   $('conds').onclick = e => { const b = e.target.closest('button'); if (b) A.setCond(+b.dataset.cond); };
@@ -113,6 +129,8 @@ export function initUI(actions) {
   $('speed').onclick = e => { const b = e.target.closest('button'); if (b) A.setSpeed(+b.dataset.s); };
   $('again').onclick = () => A.rematch();
   $('edit').onclick = () => A.edit();
+  $('quality').value = A.quality();
+  $('quality').onchange = e => { A.setQuality(e.target.value); e.target.blur(); };
   $('tilt').oninput = e => { TS.amount = +e.target.value; };
   $('tod').onclick = () => A.cycleTod();
   $('dir').onclick = () => { cam.director = !cam.director; refresh(); };
@@ -134,8 +152,9 @@ export function initUI(actions) {
     if ($('sqLabel').textContent !== label) $('sqLabel').textContent = label;
     return [u.x, u.y + 2.6, u.z];
   });
+  $('formation').onclick = cycleFormation;
   $('gear').onclick = () => { const v = $('view'); v.hidden = !v.hidden; if (v.hidden) $('keys').hidden = true; $('gear').classList.toggle('on', !v.hidden); };   // the view settings, folded away
-  for (const el of document.querySelectorAll('.panel, #bar, #view, #gear, #endc')) for (const ev of ['pointerdown', 'wheel', 'contextmenu']) el.addEventListener(ev, e => e.stopPropagation(), { passive: ev !== 'contextmenu' });
+  for (const el of document.querySelectorAll('.panel, #bar, #view, #gear, #formation, #endc')) for (const ev of ['pointerdown', 'wheel', 'contextmenu']) el.addEventListener(ev, e => e.stopPropagation(), { passive: ev !== 'contextmenu' });
   refresh();
 }
 
@@ -158,6 +177,13 @@ function pickBuild(k) {
   ui.build = ui.build === k ? null : k; ui.aim = null;
   if (ui.build) say(`${A.buildingKinds()[k].name}: click a spot in your zone, or by a flag you hold. Right-click to cancel`, 2.4);
   refresh();
+}
+const forms = ['line', 'wedge', 'box', 'file'];
+function cycleFormation() {
+  if (ui.group.length < 2) return;
+  ui.form = forms[(forms.indexOf(ui.form) + 1) % forms.length];
+  $('formation').textContent = ui.form[0].toUpperCase() + ui.form.slice(1) + ' · F';
+  say('Next move in ' + ui.form + ' formation', 1.5);
 }
 export function refresh() {
   const ph = A.phase();
@@ -188,6 +214,7 @@ export function refresh() {
   }).join('');
   document.body.classList.toggle('red', ui.team === 1);
   if (ui.group.some(g => !A.placementOf(g))) ui.group = ui.group.filter(g => A.placementOf(g));
+  $('formation').hidden = ph === 'over' || ui.group.length < 2;
   document.body.toggleAttribute('data-sel', ui.group.length > 0);
   $('plans').classList.toggle('on', A.plansOn());
   $('dir').classList.toggle('on', cam.director);
@@ -390,7 +417,9 @@ export function stepGhost() {
 // ───────────────────────── keys
 export function bindKeys() {
   addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT' || e.repeat) return;
+    // The camera listens first. Reserve F for groups, including held-key repeats.
+    if (e.code === 'KeyF' && ui.group.length > 1) cam.keys.KeyF = false;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.repeat) return;
     if (!$('keys').hidden) {
       if (e.code === 'Escape') $('closeKeys').click();
       return;
@@ -406,6 +435,7 @@ export function bindKeys() {
     else if (e.code === 'KeyB' && ph === 'battle' && A.mode() === 'skirmish') { const o = ['barracks', 'motor', 'pit'], k = ui.build == null ? o[0] : o[o.indexOf(ui.build) + 1]; if (k) pickBuild(k); else { ui.build = null; refresh(); } }   // through the three, then off
     else if (ph !== 'setup' && e.code === 'KeyP') A.togglePlans();
     else if (e.code === 'Space') { e.preventDefault(); if (ph === 'setup' && A.campScreen() === 'brief') A.deploy(); else if (ph === 'setup' && A.campScreen() !== 'camp') A.fight(); else if (ph === 'battle') A.setSpeed(A.speed() ? 0 : 1); }
+    else if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey) cycleFormation();
     else if (e.code === 'KeyC') { cam.director = !cam.director; refresh(); }
     else if (e.code === 'KeyL') A.cycleTod();
     else if (e.code === 'KeyV') A.toggleCut();
