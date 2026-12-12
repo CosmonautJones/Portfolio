@@ -95,7 +95,9 @@ describe("portfolio artwork", () => {
       featured: false,
       actionLabel: "Play Voxel Demolition",
     });
-    expect(voxelDemolition?.proof).toContain("not pushed over");
+    expect(voxelDemolition?.description).toContain("Cascade");
+    expect(voxelDemolition?.description).toContain("Moon Base");
+    expect(voxelDemolition?.proof).toContain("20 to 120 FPS");
 
     const imagePaths = PROJECTS.map((project) => project.image);
     expect(imagePaths).toHaveLength(24);

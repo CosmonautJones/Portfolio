@@ -240,7 +240,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Voxel Demolition",
     playground: true,
-    description: "A first-person voxel demolition sandbox. Knock out columns, plant charges, or bring in weapons, a jet, and an AI engineer that plans the cuts. Collapse comes from a support and stress solver, not scripts.",
+    description: "Bring down three towers within ten seconds of the first collapse in Cascade, or head to Moon Base to see how gravity changes a fall. Includes 12 campaign contracts, free play and a structural stress view.",
     image: "/projects/voxel-demolition.jpg",
     tags: ["Three.js", "Voxel physics", "Web Audio"],
     liveUrl: "https://cosmonautjones.github.io/voxel-demolition/",
@@ -248,7 +248,7 @@ export const PROJECTS: Project[] = [
     role: "Physics sandbox",
     featured: false,
     proof:
-      "One HTML file with Three.js as its only dependency. No collapse is scripted: a support solver and an overturning check decide what falls, and falling sections are rigid bodies that crush, fracture, and settle back into the grid as rubble. A building that gets hit is damaged but not pushed over, so chain reactions are not modelled yet.",
+      "I built a voxel solver that checks which supports carry the load. A falling section rotates around its remaining contact points, fractures on impact and settles back into the grid. I tested falls at five frame rates from 20 to 120 FPS.",
     actionLabel: "Play Voxel Demolition",
     status: "Experiment",
   },
