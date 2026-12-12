@@ -1,11 +1,13 @@
 // ───────────────────────── routes: a squad's planned waypoints, and the flow fields that lead it from one to the next
 // A plan belongs to a squad (its group). The squad's leader is its first living man; the waypoint advances when he
-// is within 2 m of it, or when he has been stuck (moved less than a metre in 6 s). After the last waypoint the squad
+// is within 2 m of it, or when he has been stuck (6 s without getting on). After the last waypoint the squad
 // holds, or occupies the building the route ends in. Squads without a route have no plan and hunt as before.
 import { fillField, flowDirF, cellOf, canWalk, doorOpen, nav } from './nav.js';
 import { NC, ZONES, ZZ } from './config.js';
 import { sites, siteAt, siteAlive, claimSlot, freeSlots, retireDoors } from './sites.js';
+import { coverAt } from './cover.js';
 import { seesFrom } from './units.js';
+import { nearestContact, fileLat } from './tactics.js';
 import { addCloud } from './smoke.js';
 import { breaches, breachOf, stepBreach, stepBreaches, clearBreaches } from './breach.js';
 import { sightOf } from './conditions.js';
@@ -104,7 +106,30 @@ function giveUp(plan, units, hunt = planOpts.hunt) {   // the building is gone (
   for (const u of units) if (u.grp === plan.grp) { if (s) freeSlots(plan.occ, u); u.slot = u.slotQ = null; u.leaving = true; }   // out by a door
   if (hunt || !plan.leader?.alive) plan.mode = 'hunt'; else holdHere(plan);
 }
-// a plan that holds where its leader stands, the men in a line facing the enemy (a skirmish's squads don't go hunting)
+// Reconsider the approach on a short interval, while the marker follows the target every frame.
+function trackAttack(plan, enemy) {
+  const L = plan.leader, reach = L.kind === 'gun' ? L.T.range : Math.min(L.T.range, sightOf(L, enemy));
+  const d = Math.hypot(L.x - enemy.x, L.z - enemy.z);
+  if (d >= (L.T.min || 0) && d < reach * .95 && (L.kind === 'gun' || seesFrom(L.x, L.z, enemy))) {
+    if (plan.mode !== 'hold') holdHere(plan);
+  } else {
+    // Prefer a nearby covered position with sight of the selected squad.
+    const bearing = Math.atan2(L.x - enemy.x, L.z - enemy.z);
+    let point = null, best = Infinity;
+    for (const r of [.86, .65, .4, .2]) for (const a of [0, -.22, .22, -.55, .55, -1, 1]) {
+      const x = enemy.x + reach * r * Math.sin(bearing + a), z = enemy.z + reach * r * Math.cos(bearing + a);
+      if (reach * r < (L.T.min || 0) || !canWalk(x, z)) continue;
+      const dist = Math.hypot(x - L.x, z - L.z);
+      if (dist > best + 5) continue;
+      const score = dist - 5 * coverAt(x, z, enemy.x, enemy.z).shield + (seesFrom(x, z, enemy) ? 0 : 50 + r * reach);
+      if (score < best) { point = [x, z]; best = score; }
+    }
+    if (!point) return;
+    plan.pts = [point]; plan.i = 0; plan.last = 1; plan.mode = 'move';
+  }
+  plan.route.splice(0, plan.route.length, ...plan.pts);
+}
+
 function holdHere(plan) {
   const L = plan.leader; plan.occ = -1; plan.pts = [[L.x, L.z]]; plan.i = plan.last = 1; plan.mode = 'hold'; plan.quiet = 0; plan.smoke = new Set();
   plan.spots = lastSpots({ grp: plan.grp, team: plan.team, type: L.type, route: plan.pts, occ: -1, x: L.x, z: L.z });
@@ -160,16 +185,17 @@ function waitSpot(b, L) {
 // group pace: a squad's progress is (waypoints done since the group's first) × 1000 less its leader's distance to the
 // next one, plus 5 m a place in a column (the nearest goes first). A squad more than 6 m ahead of its group's
 // slowest (of those marching with it) waits until it is within 3 m; in a column, a squad closer than 5 m a place
-// behind the head waits until it is a metre further back than that.
+// behind the preceding squad waits until it is a metre further back than that.
 const progress = p => (p.i - p.g0) * 1000 - Math.hypot(p.pts[p.i][0] - p.leader.x, p.pts[p.i][1] - p.leader.z) + p.rank * 5;
 const paced = p => p.gid != null && p.mode === 'move' && p.i >= p.g0 && p.leader && p.leader.alive;
-const slow = new Map(), head = new Map();   // per group: the slowest squad's progress; the column's head (rank, progress)
+const slow = new Map(), columns = new Map();   // progress by rank in each marching column
 export function stepPlans(dt, units, t = 0) {
   clock += dt; budget = 2; now = t; all = units;
-  slow.clear(); head.clear();
+  slow.clear(); columns.clear();
   for (const p of plans.values()) if (paced(p)) {
     const v = progress(p); if (!(slow.get(p.gid) <= v)) slow.set(p.gid, v);
-    const h = head.get(p.gid); if (!h || p.rank < h[0]) head.set(p.gid, [p.rank, v - p.rank * 5]);
+    if (!columns.has(p.gid)) columns.set(p.gid, []);
+    columns.get(p.gid)[p.rank] = v;
   }
   stepBreaches(dt, units);
   if ((sweep -= dt) <= 0) { sweep = 2; sites.forEach((s, i) => { if (!s.dead && s.doors.length && s.n0 && !siteAlive(i)) retireDoors(i); }); }   // lost buildings
@@ -180,14 +206,31 @@ export function stepPlans(dt, units, t = 0) {
       if (!L) { if (plan.occ >= 0 && plan.mode !== 'hunt') giveUp(plan, units); plans.delete(plan.grp); continue; }
       plan.lx = L.x; plan.lz = L.z; plan.stuck = 0;
     }
+    if (plan.attack != null) {
+      const enemy = units.find(u => u.alive && u.grp === plan.attack);
+      if (!enemy) {
+        delete plan.attack;
+        holdHere(plan); plan.keep = true;
+        plan.route.splice(0, plan.route.length, ...plan.pts);
+      } else if ((plan.recheck -= dt) <= 0) {
+        plan.recheck = .65;
+        trackAttack(plan, enemy);
+      }
+      continue;
+    }
     // pushing on: a squad on the move fires as it goes, and stops to fight only when an enemy it can see is within
-    // 12 m or it has lost half its men (once). It goes on after 3 s with nothing in sight; a held point is given up
+    // 12 m or it has lost half its men (once): the player's route is an order to get on. It goes on after 3 s with
+    // nothing in sight and no contact near; a held point is given up
     // for hunting after 20 s with nothing in sight.
     let sight = false, close = false, alive = 0, pinned = 0;
     for (const u of units) if (u.grp === plan.grp && u.alive) {
       alive++; if (u.pinned) pinned++; const e = u.tgt;
       if (e && e.alive && u.los) { sight = true; if (Math.hypot(e.x - u.x, e.z - u.z) < 12) close = true; }
     }
+    // Keep the normal 12 m stop tied to this squad's own sight. At very short range an opponent
+    // already engaging the squad can also halt a march before the next scan.
+    if (!close && plan.mode === 'move') close = units.some(o => o.alive && o.los && o.tgt?.alive &&
+      o.tgt.grp === plan.grp && o.team !== plan.team && Math.hypot(o.x - o.tgt.x, o.z - o.tgt.z) < 8);
     plan.quiet = sight ? 0 : plan.quiet + dt;
     // smoke when in trouble: a squad on its way with no smoke of its own planned, a man hit (or down) or pinned, and
     // no one able to see who is doing it, throws a grenade toward the enemy; at most one every 15 s
@@ -199,8 +242,8 @@ export function stepPlans(dt, units, t = 0) {
       if (stepBreach(plan, dt, units)) continue;
       if (plan.mode === 'breach') { plan.i = plan.breach.i; advance(plan); plan.quiet = 0; plan.stuck = 0; continue; }
     }
-    if (plan.mode === 'fight') { if (plan.quiet >= 3) { plan.mode = plan.i < plan.last ? 'move' : plan.occ >= 0 ? 'occupy' : 'hold'; plan.stuck = 0; plan.lx = L.x; plan.lz = L.z; } continue; }
-    if (plan.mode === 'hold') { if (plan.quiet >= 20 && planOpts.hunt) plan.mode = 'hunt'; continue; }
+    if (plan.mode === 'fight') { if (plan.quiet >= 3 && !nearestContact(plan.grp, L.x, L.z, 3)) { plan.mode = plan.i < plan.last ? 'move' : plan.occ >= 0 ? 'occupy' : 'hold'; plan.stuck = 0; plan.lx = L.x; plan.lz = L.z; } continue; }
+    if (plan.mode === 'hold') { if (!plan.keep && plan.quiet >= 20 && planOpts.hunt) plan.mode = 'hunt'; continue; }
     if (plan.occ >= 0 && plan.mode !== 'hunt' && (plan.chk -= dt) <= 0) { plan.chk = .5; if (!siteAlive(plan.occ)) { retireDoors(plan.occ); giveUp(plan, units); continue; } }
     if (plan.mode === 'occupy') {
       const s = sites[plan.occ], k = cellOf(L.x, L.z);
@@ -223,14 +266,24 @@ export function stepPlans(dt, units, t = 0) {
     if (plan.pinned || plan.bw) { plan.stuck = 0; plan.lx = L.x; plan.lz = L.z; continue; }   // waiting for them to get up, or for the charge, is not being stuck
     if (plan.mode === 'move') { const p = plan.pts[plan.i]; if (Math.hypot(p[0] - L.x, p[1] - L.z) < 2 && !(plan.breach?.state === 'go' && plan.i === plan.breach.i)) { advance(plan); plan.wait = false; continue; } }
     if (plan.mode === 'move') {   // keeping pace with the group; waiting is not being stuck
-      const lead = paced(plan) ? progress(plan) - slow.get(plan.gid) : 0, h = paced(plan) && head.get(plan.gid);
-      // in a column, a squad also keeps 5 m a place behind the head: they string out rather than march abreast
-      const behind = h && plan.rank > h[0] ? h[1] - (progress(plan) - plan.rank * 5) - (plan.rank - h[0]) * 5 : 1e9;
+      const column = paced(plan) && columns.get(plan.gid);
+      const lead = column ? progress(plan) - slow.get(plan.gid) : 0;
+      // Follow the nearest preceding squad, even if it has slowed on rough ground.
+      let behind = Infinity;
+      if (column) for (let i = plan.rank - 1; i >= 0; i--) {
+        if (column[i] != null) { behind = column[i] - progress(plan); break; }
+      }
       plan.wait = lead > (plan.wait ? 3 : 6) || behind < (plan.wait ? 1 : 0);
       if (plan.wait) { plan.stuck = 0; plan.lx = L.x; plan.lz = L.z; continue; }
     }
-    if (Math.hypot(L.x - plan.lx, L.z - plan.lz) >= 1) { plan.stuck = 0; plan.lx = L.x; plan.lz = L.z; }   // stuck: 6 s without getting a metre on
-    else if ((plan.stuck += dt) >= 6) {
+    // stuck: 6 s in a row each getting him less than half a metre on: nearer the point by the way there, or (no way
+    // there) from where he was; a leader jostled along a wall by his own men is not getting on
+    if ((plan.sec = (plan.sec || 0) + dt) >= 1) {
+      const F = plan.mode === 'move' && fieldTo(plan.pts[plan.i][0], plan.pts[plan.i][1], false), k0 = cellOf(plan.lx, plan.lz), k1 = cellOf(L.x, L.z);
+      const gain = F && F[k0] < 1e8 && F[k1] < 1e8 ? F[k0] - F[k1] : Math.hypot(L.x - plan.lx, L.z - plan.lz);
+      plan.sec = 0; plan.lx = L.x; plan.lz = L.z; if (gain >= .5) plan.stuck = 0;
+    }
+    if ((plan.stuck += dt) >= 6) {
       if (plan.breach?.state === 'go' && plan.i === plan.breach.i) { if (plan.stuck >= 10) { plan.breach.state = 'off'; advance(plan); } }   // the wall can't be reached
       else if (plan.mode === 'occupy') giveUp(plan, units); else advance(plan);
     }   // a way in that is blocked: give it up and hunt
@@ -241,7 +294,7 @@ export function stepPlans(dt, units, t = 0) {
 // snipers come down off their perches to go looking with the rest
 export function releasePlans(team, units) {
   for (const plan of plans.values()) {
-    if (plan.team !== team || plan.mode === 'hunt' || plan.leader?.kind === 'gun') continue;   // guns stay where they were put
+    if (plan.attack != null || plan.team !== team || plan.mode === 'hunt' || plan.leader?.kind === 'gun') continue;   // guns stay where they were put
     const b = plan.breach;
     if (b && (b.state === 'plant' || b.state === 'back' || b.state === 'fuse')) continue;   // a charge being set goes off first
     if (b && b.state === 'go') b.state = 'off';
@@ -320,6 +373,7 @@ function occupyDir(u, plan, out) {
   const m = siteMid(s); steer(u, m[0], m[1], out); return true;
 }
 // to (x, z) by the ground's field, stopping within r of it
+export const goTo = (u, x, z, out) => toward(u, [x, z], .5, out);
 function toward(u, p, r, out) {
   if (Math.hypot(p[0] - u.x, p[1] - u.z) < r) { out.x = out.z = 0; return true; }
   const F = fieldTo(p[0], p[1], false), k = cellOf(u.x, u.z);
@@ -380,9 +434,16 @@ export function routeDir(u, out) {
   if (F && L && L !== u && L.alive && F[cellOf(u.x, u.z)] < F[cellOf(L.x, L.z)] - 5) { out.x = out.z = 0; return true; }   // too far ahead: wait for him
   if (F && F[cellOf(u.x, u.z)] < 1e8) {
     flowDirF(F, u.x, u.z, tmp, false);
-    if (tmp.x || tmp.z) { out.x = tmp.x; out.z = tmp.z; return true; }
+    if (tmp.x || tmp.z) { out.x = tmp.x; out.z = tmp.z; return inFile(u, L, p, out); }
   }
   const dx = p[0] - u.x, dz = p[1] - u.z, l = Math.hypot(dx, dz);   // no field, or it cannot reach him: straight at it
   if (l < .3) { out.x = out.z = 0; return true; }
-  out.x = dx / l; out.z = dz / l; return true;
+  out.x = dx / l; out.z = dz / l; return inFile(u, L, p, out);
+}
+// on the march each man keeps to his file, beside the leader's line, so one burst or one grenade does not take the squad
+function inFile(u, L, p, out) {
+  if (u.kind !== 'inf' || !L || L === u || !L.alive || Math.hypot(L.x - u.x, L.z - u.z) > 12) return true;
+  const dx = p[0] - L.x, dz = p[1] - L.z, dl = Math.hypot(dx, dz); if (dl < 3) return true;   // the leader's line, from him to the point
+  const px = -dz / dl, pz = dx / dl, lat = (u.x - L.x) * px + (u.z - L.z) * pz, c = Math.max(-1, Math.min(1, fileLat(u) - lat));
+  out.x += px * c; out.z += pz * c; const l = Math.hypot(out.x, out.z); out.x /= l; out.z /= l; return true;
 }

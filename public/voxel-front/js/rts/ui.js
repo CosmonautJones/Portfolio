@@ -11,10 +11,12 @@ import { TS } from './post.js';
 import { COND } from './conditions.js';
 import { boxSelect, simplify } from './select.js';
 import { units, ghost, canPlace, removeGroupAt, armyCost, stats, alive, strength } from './units.js';
-import { SK, income, START } from './skirmish.js';
+import { SK, income, START, HOLD_HQ } from './skirmish.js';
 import { MISSIONS, camp, RANKS, TOP_UP, unlockedTypes, missionOpen } from './campaign.js';
 import { briefLines } from './objectives.js';
 import { makesOf } from './bases.js';
+import { plans as activePlans } from './routes.js';
+import { pin, unpin } from './worldui.js';
 
 const $ = id => document.getElementById(id);
 // team: the side Auto-fill and Clear act on; group: the selected squads (one, from a click, or several, from a dragged
@@ -113,8 +115,26 @@ export function initUI(actions) {
   $('tilt').oninput = e => { TS.amount = +e.target.value; };
   $('tod').onclick = () => A.cycleTod();
   $('dir').onclick = () => { cam.director = !cam.director; refresh(); };
-  $('help').onclick = () => { $('keys').hidden = !$('keys').hidden; };
-  for (const el of document.querySelectorAll('.panel, #bar, #view, #endc')) for (const ev of ['pointerdown', 'wheel', 'contextmenu']) el.addEventListener(ev, e => e.stopPropagation(), { passive: ev !== 'contextmenu' });
+  const closeKeys = () => { $('keys').hidden = true; refresh(); };
+  $('help').onclick = () => {
+    $('view').hidden = true; $('gear').classList.remove('on');
+    $('keys').hidden = false; refresh(); $('closeKeys').focus();
+  };
+  $('closeKeys').onclick = closeKeys;
+  addEventListener('pointerdown', e => {
+    if ($('keys').hidden || $('keys').contains(e.target)) return;
+    e.stopPropagation(); closeKeys();
+  }, true);
+  pin($('sqLabel'), () => {
+    if (ui.sel == null || A.phase() === 'over') return null;
+    const men = units.filter(u => u.alive && u.grp === ui.sel);
+    if (!men.length) return null;
+    const u = men[0], label = u.T.name + ' · ' + men.length + '/' + u.T.squad;
+    if ($('sqLabel').textContent !== label) $('sqLabel').textContent = label;
+    return [u.x, u.y + 2.6, u.z];
+  });
+  $('gear').onclick = () => { const v = $('view'); v.hidden = !v.hidden; if (v.hidden) $('keys').hidden = true; $('gear').classList.toggle('on', !v.hidden); };   // the view settings, folded away
+  for (const el of document.querySelectorAll('.panel, #bar, #view, #gear, #endc')) for (const ev of ['pointerdown', 'wheel', 'contextmenu']) el.addEventListener(ev, e => e.stopPropagation(), { passive: ev !== 'contextmenu' });
   refresh();
 }
 
@@ -142,8 +162,14 @@ export function refresh() {
   const ph = A.phase();
   if (engSel() == null) ui.build = null;
   if (ui.bsel && (ui.bsel.dead || ph !== 'battle')) ui.bsel = null;
-  $('prod').hidden = !ui.bsel; if (ui.bsel) prodCards(ui.bsel);
-  $('buildbar').hidden = engSel() == null;
+  const b = ui.bsel;
+  $('prod').hidden = !b || !$('keys').hidden;
+  if (b) {
+    prodCards(b);
+    pin($('prod'), [(b.x0 + b.x1) / 2, 2, (b.z0 + b.z1) / 2]);
+  } else unpin($('prod'));
+  if (ph !== 'battle') clearMarks();
+  $('buildbar').hidden = engSel() == null || !$('keys').hidden;
   document.querySelectorAll('#bkinds button').forEach(b => b.classList.toggle('on', b.dataset.k === ui.build));
   document.body.dataset.phase = ph; const sk = A.mode() === 'skirmish'; document.body.dataset.mode = A.mode();
   const cs = A.campScreen(); if (cs) document.body.dataset.camp = cs; else delete document.body.dataset.camp;
@@ -211,7 +237,12 @@ function cards() {   // the unit cards, in the colours of the side the next drop
   });
 }
 
-export function say(s, t = 2.2) { const m = $('msg'); m.textContent = s; m.style.opacity = 1; ui.msgT = t; }
+// a message for the player: with a place ([x, z] on the ground, or [x, y, z]) it floats above that place; without one,
+// or once its place is off screen, it is a caption low in the middle
+export function say(s, t = 2.2, at = null) {
+  const m = $('msg'); m.textContent = s; m.style.opacity = 1; ui.msgT = t;
+  if (at) pin(m, at.length === 2 ? [at[0], 2, at[1]] : at, unpin); else unpin(m);
+}
 
 // ───────────────────────── placing and removing on the board
 const undo = () => { if (ui.group.length && !ui.group.map(g => A.undoPoint(g)).some(Boolean)) ui.group = []; };   // each selected squad's last point; with none left, let go
@@ -251,7 +282,7 @@ export function bindBoard(el) {
       let L = 0; for (let i = 1; i < line.length; i++) L += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
       if (L < 3) { routeClick(e.clientX, e.clientY); return; }
       const w = pickWorld(e.clientX, e.clientY); if (w) line[line.length - 1] = [w.x, w.z];   // let go over a roof: that building, as a click
-      sayRoute(war ? A.order(ui.group, 0, 0, simplify(line)) : A.addPath(ui.group, simplify(line)), true); refresh(); return;
+      sayRoute(war ? A.order(ui.group, 0, 0, simplify(line)) : A.addPath(ui.group, simplify(line)), true, line.at(-1)); refresh(); return;
     }
     if (drag) {   // the squads in the box, of the side with more there
       ui.group = boxSelect(x0, y0, e.clientX, e.clientY, A.commandable); if (ui.group.length) ui.bsel = null;
@@ -266,7 +297,7 @@ export function bindBoard(el) {
       if (btn === 2) { ui.build = null; refresh(); return; }   // (a building selected: right-click lets go of it, below)
       if (btn !== 0 || !p) return;
       const k = ui.build, r = A.build(engSel(), k, p.x, p.z), n = A.buildingKinds()[k].name;
-      say(r === 'ok' ? `${n} begun: it goes up while engineers work beside it` : BUILD_NO[r] || "Can't build there", r === 'ok' ? 2.2 : 1.8);
+      say(r === 'ok' ? `${n} begun: it goes up while engineers work beside it` : BUILD_NO[r] || "Can't build there", r === 'ok' ? 2.2 : 1.8, [p.x, p.z]);
       if (r === 'ok') ui.build = null; refresh(); return;
     }
     if (btn === 2) {   // undo the selected squad's last point (with none left, let go of it); with none selected, take back the squad
@@ -276,12 +307,17 @@ export function bindBoard(el) {
     }
     if (btn !== 0) return;
     const g = p && A.groupAt(p.x, p.z);   // a squad, of either side, under the pointer: select it to route it, or let go of it
+    if (war && g != null && ui.group.length && A.placementOf(ui.group[0])?.team !== A.placementOf(g)?.team) {
+      const sent = A.attack(ui.group, g);
+      say(sent === 'ok' ? 'Attack' : sent === 'incompatible' ? 'Snipers cannot attack tanks' : 'Squad unavailable', 1.2, [p.x, p.z]);
+      return;
+    }
     if (g != null && A.commandable(g)) ui.bsel = null;
     const w = war && A.mode() === 'skirmish' && g == null && (pickWorld(e.clientX, e.clientY) || p), bb = w && A.buildingAt(w.x, w.z);
     if (bb && bb.team === 0 && !ui.build) {   // one of your buildings: buy from it (going up: cancel it)
       ui.bsel = bb; ui.group = []; say(bb.done < 1 ? `${A.buildingKinds()[bb.kind].name} going up: cancel it for the unbuilt share back · click the map to set where its units will gather` : `${A.buildingKinds()[bb.kind].name}: click a card to buy · click the map to set where they gather`, 2.4); refresh(); return;
     }
-    if (war && ui.bsel && p && !ui.group.length) { A.setRally(ui.bsel, p.x, p.z); say('Rally point set', 1.2); return; }
+    if (war && ui.bsel && p && !ui.group.length) { A.setRally(ui.bsel, p.x, p.z); say('Rally point set', 1.2, [p.x, p.z]); return; }
     if (g != null && A.commandable(g)) { ui.sel = ui.sel === g ? null : g; if (ui.sel != null) ui.team = A.placementOf(g)?.team ?? ui.team; refresh(); return; }
     if (ui.group.length) { routeClick(e.clientX, e.clientY); return; }
     if (p && !war) tryPlace(p.x, p.z);
@@ -292,7 +328,7 @@ export function bindBoard(el) {
 function routeClick(cx, cy) {
   ui.aim = null;   // shown again from the new end of the route when the pointer next moves
   const p = pickWorld(cx, cy) || groundPick(cx, cy); if (!p) return;
-  if (A.phase() === 'battle') { sayRoute(A.order(ui.group, p.x, p.z)); refresh(); return; }   // an order: off they go
+  if (A.phase() === 'battle') { sayRoute(A.order(ui.group, p.x, p.z), false, [p.x, p.z]); refresh(); return; }   // an order: off they go
   if (ui.group.length === 1) {   // on one of its own numbered rings: mark smoke there (or take the mark off)
     const g0 = groundPick(cx, cy), route = A.placementOf(ui.sel)?.route || [];
     const i = g0 ? route.findIndex(q => Math.hypot(q[0] - g0.x, q[1] - g0.z) < 1.2) : -1;
@@ -302,19 +338,19 @@ function routeClick(cx, cy) {
       refresh(); return;
     }
   }
-  sayRoute(ui.group.length > 1 ? A.addGroupPoint(ui.group, p.x, p.z) : A.addPoint(ui.sel, p.x, p.z));
+  sayRoute(ui.group.length > 1 ? A.addGroupPoint(ui.group, p.x, p.z) : A.addPoint(ui.sel, p.x, p.z), false, [p.x, p.z]);
   refresh();
 }
 const BUILD_NO = { busy: 'They are setting a charge: build once it has blown', supply: 'Not enough supply', zone: 'Build in your zone, or within 10 m of a flag you hold', road: 'Not on a road', building: 'Too close to another building: keep 2 m clear', blocked: 'Not there: it needs open, level ground', refused: 'Only your engineers can build' };
 // what a click or a drawn path did, said to the player; a squad sent into a building is let go of
-function sayRoute(r, drawn) {
-  if (r === 'occupy') { say(ui.group.length > 1 ? 'One squad takes that building; the rest wait outside' : 'They will take that building and hold it', 1.8); ui.group = []; }
-  else if (r === 'assault') { say('Engineers blow a way in; one squad goes through it, the rest wait outside', 2.2); ui.group = []; }
-  else if (r === 'breach') say(ui.group.length > 1 ? 'Engineers will blow a doorway there; the rest wait outside' : 'They will blow a doorway there', 1.8);
-  else if (r === 'taken') say('One breach per engineer squad', 1.6);
-  else if (r === 'refused') say("Can't send them there", 1.6);
-  else if (r === 'busy') say('They are setting a charge: they go once it has blown', 1.8);
-  else if (drawn) say(ui.group.length > 1 ? 'Path drawn: they follow it in file and fan out at the end' : 'Path drawn', 1.4);
+function sayRoute(r, drawn, at = null) {   // at: where they were sent, for the message to float over
+  if (r === 'occupy') { say(ui.group.length > 1 ? 'One squad takes that building; the rest wait outside' : 'They will take that building and hold it', 1.8, at); ui.group = []; }
+  else if (r === 'assault') { say('Engineers blow a way in; one squad goes through it, the rest wait outside', 2.2, at); ui.group = []; }
+  else if (r === 'breach') say(ui.group.length > 1 ? 'Engineers will blow a doorway there; the rest wait outside' : 'They will blow a doorway there', 1.8, at);
+  else if (r === 'taken') say('One breach per engineer squad', 1.6, at);
+  else if (r === 'refused') say("Can't send them there", 1.6, at);
+  else if (r === 'busy') say('They are setting a charge: they go once it has blown', 1.8, at);
+  else if (drawn) say(ui.group.length > 1 ? 'Path drawn: they follow it in file and fan out at the end' : 'Path drawn', 1.4, at);
 }
 // what is under the pointer: the first block the view ray meets (a roof, a wall), else the ground
 const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -354,6 +390,10 @@ export function stepGhost() {
 export function bindKeys() {
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || e.repeat) return;
+    if (!$('keys').hidden) {
+      if (e.code === 'Escape') $('closeKeys').click();
+      return;
+    }
     const ph = A.phase();
     if (ph === 'setup' && A.inCamp() && /^Digit[1-9]$/.test(e.code)) { const c = A.campCards()[+e.code.slice(5) - 1]; if (c && A.campScreen() === 'deploy') { ui.card = c.key; refresh(); } }
     else if (ph === 'setup' && e.code >= 'Digit1' && e.code <= 'Digit' + ORDER.length) pickTool(ORDER[+e.code.slice(5) - 1]);
@@ -386,7 +426,32 @@ export function showObjs(lines) {
   const h = lines.map(l => `<div class="${l.bonus ? 'bonus' : ''}${l.done ? ' done' : ''}${l.failed && !l.done ? ' failed' : ''}">${l.bonus ? '★ ' : ''}${l.text}</div>`).join('');
   if (h !== objHtml) { el.innerHTML = h; objHtml = h; } el.hidden = false;
 }
+const marks = new Map();
+function clearMarks() {
+  for (const el of marks.values()) { unpin(el); el.remove(); }
+  marks.clear();
+}
+function updateMarks() {
+  const targets = new Set();
+  for (const plan of activePlans.values()) {
+    const g = plan.attack;
+    if (g == null) continue;
+    targets.add(g);
+    if (marks.has(g)) continue;
+    const el = document.createElement('div');
+    el.className = 'attackMark'; el.textContent = '▼'; el.setAttribute('aria-label', 'Attack target');
+    document.body.append(el); marks.set(g, el);
+    pin(el, () => {
+      const u = units.find(u => u.alive && u.grp === g);
+      return u ? [u.x, u.y + 3, u.z] : null;
+    });
+  }
+  for (const [g, el] of marks) if (!targets.has(g)) { unpin(el); el.remove(); marks.delete(g); }
+}
 export function drawBattle(time, speed, sk) {
+  if (A.phase() === 'battle') updateMarks();
+  if (ui.bsel?.dead) refresh();
+  if (!sk) $('cap0').hidden = $('cap1').hidden = true;
   if (sk && ui.bsel) {   // the queue on the cards
     const b = ui.bsel;
     if ((b.done < 1) !== prodUp) refresh();   // finished while selected: its cards
@@ -398,7 +463,10 @@ export function drawBattle(time, speed, sk) {
     });
   }
   if (sk && !$('buildbar').hidden) { const K = A.buildingKinds(); document.querySelectorAll('#bkinds button').forEach(b => b.classList.toggle('poor', SK.supply[0] < K[b.dataset.k].cost)); }
-  if (sk) for (let t = 0; t < 2; t++) $('sup' + t).innerHTML = `${Math.floor(SK.supply[t]).toLocaleString()}<small>+${income(t)}/s</small>`;
+  if (sk) for (let t = 0; t < 2; t++) {
+    $('sup' + t).innerHTML = `${Math.floor(SK.supply[t]).toLocaleString()}<small>+${income(t)}/s</small>`;
+    const c = $('cap' + t), f = SK.cap[t] / HOLD_HQ; c.hidden = !f; if (f) c.firstChild.style.width = (Math.min(1, f) * 100).toFixed(1) + '%';   // their HQ being taken
+  }
   const s0 = strength(0), s1 = strength(1), tot = s0 + s1 || 1;
   $('sb0').style.width = (s0 / tot * 100) + '%'; $('sb1').style.width = (s1 / tot * 100) + '%';
   $('n0').textContent = alive(0); $('n1').textContent = alive(1);

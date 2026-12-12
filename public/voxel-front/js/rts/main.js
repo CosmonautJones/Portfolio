@@ -17,6 +17,7 @@ import { COND, cond, setCond, armFlares, clearFlares, stepFlares } from './condi
 import { sites, siteAt, siteAlive, retireDoors } from './sites.js';
 import { canWalk } from './nav.js';
 import { drawRoutes } from './routedraw.js';
+import { toScreen, stepWorldUI } from './worldui.js';
 import { wallAt, wallFacing } from './breach.js';
 import { formation } from './select.js';
 import { cam, stepCam, bindCam, frameMap, zoomK, shake, hotspot } from './camera.js';
@@ -119,7 +120,7 @@ function waveTarget(to, z) {
   return null;   // 'hunt'
 }
 const waveApi = {
-  warn(w, x, z) { if (w.say) say(w.say, 3.4); addMark(x, z, 6); hotspot(x, z, 1); },
+  warn(w, x, z) { if (w.say) say(w.say, 3.4, [x, z]); addMark(x, z, 6); hotspot(x, z, 1); },
   spawn(w, x, z) {
     const to = waveTarget(w.to, z), q = to && snap(to[0], to[1]);
     for (const type of w.units) {
@@ -299,6 +300,24 @@ const actions = {
   // an order in battle: the selected squads drop what they were doing and go, from where they are, by click (x, z) or a
   // drawn path (pts); what addPoint/addGroupPoint/addPath give, or 'busy' (engineers setting a charge) or 'refused'.
   // In a skirmish, only blue's squads take orders. Edit puts every squad back as it was set out (G.saved)
+  attack(gs, target) {
+    if (G.phase !== 'battle') return 'refused';
+    const enemy = units.find(u => u.alive && u.grp === target);
+    if (!enemy) return 'refused';
+    let sent = false, incompatible = false;
+    for (const g of new Set(gs)) {
+      const p = actions.placementOf(g);
+      if (!actions.commandable(g) || p.team === enemy.team || busy(g) || !units.some(u => u.grp === g && u.alive)) continue;
+      if (p.type === 'sniper' && enemy.kind === 'tank') { incompatible = true; continue; }
+      fresh(p); delete p.pending;
+      p.route = [[p.x, p.z]];
+      reorder(p, units);
+      const plan = plans.get(g);
+      plan.attack = target; plan.route = p.route; plan.recheck = 0;
+      sent = true;
+    }
+    return sent ? 'ok' : incompatible ? 'incompatible' : 'refused';
+  },
   order(gs, x, z, pts) { return G.phase === 'battle' ? command(gs.filter(actions.commandable), x, z, pts) : 'refused'; },
   // a skirmish building by an engineer squad of the player's: paid now, put up as the engineers work at it. The engineers
   // are sent to its nearer side. 'ok', or why not ('supply', 'zone', 'road', 'building', 'blocked', 'refused')
@@ -322,7 +341,7 @@ const actions = {
   autofill,
   fight() {
     if (G.phase !== 'setup' || !alive(0) || !alive(1)) { if (G.phase === 'setup') say('Both sides need an army: place units, or press Auto-fill for each side', 2.6); return; }
-    resetStats(); G.time = 0; G.endT = 0; G.attackT = null; ui.sel = null; setWind(G.map * 7 + ++G.battles); armFlares(units);
+    resetStats(); G.time = 0; G.endT = 0; G.slowT = 0; G.attackT = null; ui.sel = null; setWind(G.map * 7 + ++G.battles); armFlares(units);
     G.saved = structuredClone(G.placements);   // the board as set out: Edit and Rematch go back to it, whatever orders were given
     if (G.cp) G.cp.snap = snapshot();   // the company as it went in: a defeat puts it back
     planOpts.hunt = G.mode !== 'skirmish'; POSTS[0] = []; POSTS[1] = []; postT = 0; resetXp();
@@ -537,9 +556,9 @@ function tick(rdt) {
   stepDust(dt); stepFx(dt); stepFires(dt); stepSmoke(dt); if (G.phase === 'battle') stepFlares(dt);
   navRows(G.phase === 'battle' ? 3 : 1);
   if (G.phase === 'battle') {
-    const a0 = alive(0), a1 = alive(1), w = G.mode === 'skirmish' && !G.endT ? skirmishWinner(dt) : null;
+    const a0 = alive(0), a1 = alive(1), w = G.mode === 'skirmish' && !G.mission && !G.endT ? skirmishWinner(dt, units, buildings) : null;
     if (G.mission) { if (G.mode !== 'skirmish' && SK.points.length) stepPoints(dt, units); const res = stepObjectives(dt); if (res && !G.endT) { G.endT = .01; G.slowT = 1.6; G.win = res.win ? 0 : 1; } }   // a mission: its objectives decide it
-    else if (G.mode === 'skirmish') { if (w != null) { G.endT = .01; G.slowT = 1.6; G.win = w; } }   // a skirmish: until an HQ falls, no time limit
+    else if (G.mode === 'skirmish') { if (w != null) { G.endT = .01; G.slowT = 1.6; G.win = w; } }   // a skirmish: until a side is out (skirmishWinner), no time limit
     else if (stalemate(), (!a0 || !a1) && !G.endT) { G.endT = .01; G.slowT = 1.6; G.win = a0 ? 0 : a1 ? 1 : -1; }
     else if (G.time > 300 && !G.endT) { const s0 = strength(0), s1 = strength(1); G.endT = .01; G.win = s0 > s1 * 1.05 ? 0 : s1 > s0 * 1.05 ? 1 : -2; }   // five minutes in, the stronger side has it
     if (G.endT && (G.endT += rdt) > 3.2) { G.phase = 'over'; refresh(); if (G.cp) debrief(); else showEnd(G.win, G.time, G.blocks0 - LS.m.count - LG.m.count); }
@@ -613,7 +632,7 @@ function frame(now) {
   const rdt = Math.min(.05, (now - last) / 1000); last = now; frameN++;
   tick(rdt);
   stepCam(rdt * (G.slowT > 0 ? .6 : 1), rdt);
-  stepGhost(); draw(); stepMsg(rdt);
+  stepGhost(); draw(); stepMsg(rdt); stepWorldUI();
   stepCut(G.cut); drawFlags(SK.points, now / 1000); drawMarks(now / 1000); drawPins(now / 1000); drawRising(buildings, now / 1000);
   const fp = G.phase === 'battle' && ui.build && ui.hover; drawFootprint(fp ? ui.build : null, fp && ui.hover[0], fp && ui.hover[1], fp && canBuild(0, ui.build, ui.hover[0], ui.hover[1]) === true);
   if (G.phase === 'battle') follow();
@@ -656,7 +675,7 @@ document.getElementById('boot').classList.add('gone');
 // ───────────────────────── console and test hooks
 window.RTS = {
   G, units, stats, actions, cam, TS, S, ui,
-  toScreen: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
+  camera, toScreen,
   place: (type, team, x, z) => { if (G.mode === 'skirmish' || !canPlace(type, team, x, z)) return false; actions.place(type, team, x, z); refresh(); return true; },
   autofill: t => autofill(t),
   tick: (dt, n = 1) => { for (let i = 0; i < n; i++) tick(dt); draw(); },

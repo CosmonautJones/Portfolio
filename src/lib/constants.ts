@@ -232,9 +232,9 @@ export const PROJECTS: Project[] = [
     role: "Browser game",
     featured: false,
     proof:
-      "Plain ES modules and Three.js with no build step. Every wall, hedge and soldier is breakable voxels, buildings fall under the engine's structural solver, and units route on a flow field that is rebuilt as walls come down. About 300 in-browser checks cover sight lines, routing, drawn paths, building occupation, the cutaway, smoke, night and fog, breaching, supply, building, production, the commander, every campaign mission and a per-frame performance budget.",
+      "Plain ES modules and Three.js with no build step. Every wall, hedge and soldier is breakable voxels, buildings fall under the engine's structural solver, and units route on a flow field that is rebuilt as walls come down. Browser checks cover squad attacks, HQ capture, sight lines, routing, drawn paths, building occupation, the cutaway, smoke, night and fog, breaching, supply, building, production, the commander, every campaign mission and a per-frame performance budget.",
     actionLabel: "Play Voxel Front",
-    version: "0.7.1",
+    version: "0.8.0",
     status: "Playable",
   },
   {

@@ -14,82 +14,78 @@ const VOXEL_FRONT_VERSION = PROJECTS.find((project) => project.title === "Voxel 
 const GALLERY = [
   {
     src: "/projects/voxel-front.jpg",
-    caption:
-      "Ten seconds into a battle on the Farmland, twenty units a side, with barns already burning.",
-    alt: "A tilt-shift view of farmland with red barns and brick houses, small blue and red voxel soldiers fighting between hedges and fires",
+    caption: "The opening seconds on Farmland. The first impacts leave fires between the fields.",
+    alt: "Blue infantry and a tank move past smoke and fires beside a farmhouse.",
   },
   {
     src: "/projects/voxel-front-plans.jpg",
-    caption:
-      "Setup on the Village: both armies' plans drawn out, with squads sent round the flanks and into the houses nearest the middle.",
-    alt: "The setup screen over a voxel village, with a deploy panel of unit cards, dotted route lines between houses and a Fight button",
+    caption: "The Village before the first move. Follow the dotted lines to compare the two armies’ routes.",
+    alt: "A village between blue and red deployment zones with unit cards along the bottom.",
   },
   {
     src: "/projects/voxel-front-line.jpg",
-    caption:
-      "Three rifle squads and a tank boxed together and sent on two legs in a line, each squad with its own numbered points.",
-    alt: "Blue rifle squads and a tank in white rings, with dashed numbered routes leading past two brick buildings",
+    caption: "A single order gives each squad its own destination.",
+    alt: "Three infantry squads and a tank with separate numbered paths through the fields.",
   },
   {
     src: "/projects/voxel-front-house.jpg",
-    caption: "Blue riflemen holding a house, firing from its windows at red riflemen out on the lawn.",
-    alt: "Two stone houses, with blue soldiers in an upstairs window and a tracer flying toward red soldiers on the grass",
+    caption: "A village house shelters a squad as the fight reaches its walls.",
+    alt: "Smoke rises outside a stone house in a narrow village street.",
   },
   {
     src: "/projects/voxel-front-craters.jpg",
-    caption:
-      "After a barrage: shell holes in the field and the road, with the fight still going on round them.",
-    alt: "Scorched shell craters in a wheat field and a road beside brick houses, with an explosion against a wall",
+    caption: "The ground keeps the marks left by each impact.",
+    alt: "Scorched ground, craters and smoke near the road across Farmland.",
   },
   {
     src: "/projects/voxel-front-night.jpg",
-    caption: "A night battle on the Village under the light of a flare, with lamps lit in the houses.",
-    alt: "A moonlit voxel village with warm-lit windows, small blue and red soldiers advancing across a field under a flare's glow",
+    caption: "At night, the lights in the village make it easier to follow the fight.",
+    alt: "Lit windows and smoke above a village at night.",
   },
   {
     src: "/projects/voxel-front-smoke.jpg",
-    caption: "A rifle squad running across the square under the smoke it threw at its marked waypoint.",
-    alt: "A drifting white smoke cloud across a cobbled square beside a brick house, with blue soldiers running behind it",
+    caption: "Smoke screens the squad as it crosses the road.",
+    alt: "Blue soldiers running beside a smoke cloud between two houses.",
   },
   {
     src: "/projects/voxel-front-breach.jpg",
-    caption: "The moment an engineers' charge blows a doorway in an office wall; the riflemen waiting to go through it stand off to one side.",
-    alt: "A flash and flying blocks at the foot of a red brick office, with blue engineers and riflemen gathered at a corner nearby",
+    caption: "The engineers have pulled back as the doorway opens.",
+    alt: "Three blue engineers facing a flash at the base of a brick building.",
   },
   {
     src: "/projects/voxel-front-cutaway.jpg",
-    caption: "The cutaway (V): a house with blue riflemen in it is cut open at the window sills, so you can watch them hold it.",
-    alt: "A stone house with its walls cut away at waist height, blue soldiers inside at the windows and red soldiers out on the grass",
+    caption: "Press V to see where the squad is standing inside a building.",
+    alt: "A cutaway stone house with blue infantry at the windows.",
   },
   {
     src: "/projects/voxel-front-path.jpg",
-    caption: "A route drawn by dragging from a squad: three squads share the path and fan out at its end, with a dot where each man will stand.",
-    alt: "Blue rifle squads in white rings with a dashed numbered route winding between houses, ending in rows of small blue dots",
+    caption: "Drag from a selected squad to draw a path for the group.",
+    alt: "Three selected squads with a dotted route across farmland.",
   },
   {
     src: "/projects/voxel-front-skirmish.jpg",
-    caption: "A skirmish on the Village: both HQs, a red barracks behind the red HQ and the supply flags between them, with blue's 1,401 supply and red's income in the top bar.",
-    alt: "A tilt-shift voxel village with two small HQ buildings at either end, orange capture rings round flags on the road and red soldiers by a barn",
+    caption: "The two HQs earn supply. The five flags between them are worth extra income.",
+    alt: "A village between two headquarters with orange circles around supply flags.",
   },
   {
     src: "/projects/voxel-front-build.jpg",
-    caption: "Blue engineers putting up a barracks: its walls rise block by block inside the outline of the finished building, with the Build bar below.",
-    alt: "A half-built brick barracks with a blue roof band inside a pale wire frame, blue soldiers in rings beside it and a build bar of three building cards",
+    caption: "Select engineers to open the build tray while you watch the base take shape.",
+    alt: "Engineers beside a blue barracks with three construction choices below.",
   },
   {
     src: "/projects/voxel-front-campaign.jpg",
-    caption: "The Long Week: eight missions from Monday dawn to Sunday, beside the company that fights them, with each squad's rank, its men and what it costs to bring back up to strength.",
-    alt: "A campaign screen over a blurred voxel town: a list of eight missions with gold stars and padlocks, and a company list of rifle, engineer, rocket and tank squads with rank chevrons",
+    caption: "The Long Week keeps the missions along the left edge and the company along the bottom.",
+    alt: "A mission list, company strength and recruitment cards over a village.",
   },
   {
     src: "/projects/voxel-front-briefing.jpg",
-    caption: "A night briefing for Lights Out: the orders, the two stars to earn and the squads the mission allows, over the dark old town where the depot stands.",
-    alt: "A briefing card titled Lights Out over a voxel town at night with lit windows, a red pennant on a rooftop and Back and Deploy buttons",
+    caption: "Lights Out takes the company into Old Town at night.",
+    alt: "A briefing beside a dark town with lighted windows and a gold Deploy button.",
   },
   {
     src: "/projects/voxel-front-mission.jpg",
-    caption: "The Long Field: holding the farm while red comes across the wheat in waves, each one warned by chevrons where it will enter and a line saying what is coming.",
-    alt: "Blue squads by a farmhouse at the edge of a striped wheat field, red soldiers scattered in the wheat, orange chevrons at the far side and an objective panel reading Hold out: 3:32 left",
+    caption: "In The Long Field the company has to survive successive waves of reinforcements.",
+    alt: "Blue squads advancing through wheat fields with a survival timer in the corner.",
   },
 ];
 
@@ -107,7 +103,7 @@ const SECTIONS = [
   {
     heading: "Skirmish: supply, bases and a red commander",
     body:
-      "• Each side starts with an HQ, two rifle squads, engineers and 600 supply; the HQ earns 4 a second and every one of the five supply flags your infantry holds earns 3 more\n• Engineers put up a barracks (rocket teams, snipers), a motor pool (tanks) and gun pits (a howitzer each), in your zone or near a flag you hold; a footprint shows green where it fits\n• Buildings are paid for when placed and rise layer by layer, as real blocks, while an engineer works beside them; shells stop them going up and can bring them down\n• Click a building to buy from it, five in the queue at most, and set where its units gather\n• Orders work during the battle: select squads and send them, and they drop what they were doing and go\n• Red is a commander that thinks once a second: it builds, buys against what it has seen, sends pairs to the flags, guards its buildings and attacks when it is half as strong again as what it knows of you\n• You win when the enemy HQ falls; the end card counts the units each side built and the supply it earned",
+      "• Each side starts with an HQ, two rifle squads, engineers and 600 supply; the HQ earns 4 a second and every one of the five supply flags your infantry holds earns 3 more\n• Engineers put up a barracks (rocket teams, snipers), a motor pool (tanks) and gun pits (a howitzer each), in your zone or near a flag you hold; a footprint shows green where it fits\n• Buildings are paid for when placed and rise layer by layer, as real blocks, while an engineer works beside them; shells stop them going up and can bring them down\n• Click a building to buy from it, five in the queue at most, and set where its units gather\n• Orders work during the battle: select squads and send them, and they drop what they were doing and go\n• Red is a commander that thinks once a second: it builds, buys against what it has seen, sends pairs to the flags, guards its buildings and attacks when it is half as strong again as what it knows of you\n• Destroy the enemy HQ or hold it uncontested for 20 seconds. A side with no units and too little supply for a squad loses after 30 seconds.",
   },
   {
     heading: "Campaign: The Long Week",
@@ -122,7 +118,7 @@ const SECTIONS = [
   {
     heading: "Soldiers who use the ground",
     body:
-      "Everyone fires only on what they can see, and bullets are real projectiles that hit whatever is in the way. Riflemen look for a wall, hedge or car between them and the enemy, and a man lying in a crater is hidden from fire at ground level. Infantry sent into a building go in through the door, take the windows facing the enemy and move to other windows when the enemy comes round the side. Snipers pick a spot in cover and go for rocket teams first.",
+      "Select squads and click an enemy to follow it. A red triangle marks the target until it falls. Squads duck behind cover between shots and briefly fire at the last place they saw an enemy. Riflemen look for a wall, hedge or car between them and the enemy, and a man lying in a crater is hidden from fire at ground level. Infantry sent into a building go in through the door, take the windows facing the enemy and move to other windows when the enemy comes round the side. Snipers pick a spot in cover and go for rocket teams first.",
   },
   {
     heading: "Night, fog, smoke and suppression",
@@ -132,7 +128,7 @@ const SECTIONS = [
   {
     heading: "How it's built",
     body:
-      "Plain ES modules with Three.js r160 as the only dependency, and no build step. The voxel engine (world grid, structural solver, rigid-body physics, effects and audio) is the one from Voxel Demolition, used unchanged but for two hooks (one for the night lighting, one for the cutaway's shader cut); the game sits on top in its own modules for units, navigation, routes, buildings, terrain, supply, bases, the commander, the campaign and the interface. Units route on a 1 m flow field that is rebuilt as walls fall. The tilt-shift is a two-pass blur whose radius grows with distance from a focus band, and it narrows as the camera pulls out so the wide view reads as the smallest model. Bloom and a colour grade go on top. Sound effects were made with ElevenLabs, with Web Audio synthesis playing until each clip arrives. About 300 in-browser checks, driven through Playwright, cover sight lines, routing, drawn paths, building occupation, the cutaway, craters, formations, suppression, smoke, night and fog, breaching, stand-offs, supply, building, production, orders in battle, the commander, every campaign mission and a performance budget per frame.",
+      "Plain ES modules with Three.js r160 as the only dependency, and no build step. The voxel engine (world grid, structural solver, rigid-body physics, effects and audio) is the one from Voxel Demolition, used unchanged but for two hooks (one for the night lighting, one for the cutaway's shader cut); the game sits on top in its own modules for units, navigation, routes, buildings, terrain, supply, bases, the commander, the campaign and the interface. Units route on a 1 m flow field that is rebuilt as walls fall. The tilt-shift is a two-pass blur whose radius grows with distance from a focus band, and it narrows as the camera pulls out so the wide view reads as the smallest model. Bloom and a colour grade go on top. Sound effects were made with ElevenLabs, with Web Audio synthesis playing until each clip arrives. Browser checks, driven through Playwright, cover sight lines, routing, drawn paths, building occupation, the cutaway, craters, formations, suppression, smoke, night and fog, breaching, stand-offs, supply, building, production, orders in battle, the commander, every campaign mission and a performance budget per frame.",
   },
   {
     heading: "What's next",

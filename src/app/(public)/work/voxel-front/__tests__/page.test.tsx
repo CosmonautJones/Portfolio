@@ -11,6 +11,14 @@ const GAME_DIR = path.join(process.cwd(), "public", "voxel-front");
 describe("Voxel Front case study", () => {
   afterEach(cleanup);
 
+  it("ships the round eight controls and integer cache tags", () => {
+    const html = readFileSync(path.join(GAME_DIR, "index.html"), "utf8");
+    for (const id of ["cap0", "cap1", "sqLabel", "keys"]) expect(html).toContain(`id="${id}"`);
+    const tags = [...html.matchAll(/\?v=([^"]+)"/g)];
+    expect(tags.length).toBeGreaterThan(30);
+    for (const [, tag] of tags) expect(tag).toMatch(/^\d+$/);
+  });
+
   it("leads with the playable build, the code and every capture", () => {
     render(<VoxelFrontPage />);
     const play = screen.getByRole("link", { name: "Play Voxel Front" });
