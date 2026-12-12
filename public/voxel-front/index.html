@@ -50,7 +50,7 @@
   .card.wide img{grid-row:1/3;width:52px} .card.wide .nm{margin:0} .card.wide kbd{left:auto;right:10px;top:8px}
   #undo{display:none;height:40px;padding:0 22px;border-radius:20px;background:var(--glass);border:1px solid var(--line);font-size:17px;font-weight:600}
   @media (pointer:coarse){body[data-sel] #undo{display:block}}
-  #plans{height:26px;padding:0 10px;border-radius:7px;background:rgba(0,0,0,.25);color:var(--mute);font-weight:600} #plans.on{background:rgba(244,241,232,.15);color:var(--chalk)}
+  #plans,#withdraw{height:26px;padding:0 10px;border-radius:7px;background:rgba(0,0,0,.25);color:var(--mute);font-weight:600} #plans.on{background:rgba(244,241,232,.15);color:var(--chalk)}
   .row{display:flex;gap:8px} .row button.act{flex:1;height:34px;border-radius:9px;background:rgba(244,241,232,.1);font-weight:600} .row button.act:hover{background:rgba(244,241,232,.18)}
   #army .tip{font-size:13px;color:var(--mute);line-height:1.35}
 
@@ -117,6 +117,7 @@
 #objs{left:max(18px,env(safe-area-inset-left));top:74px;padding:9px 13px;font-size:12.5px;line-height:1.55;max-width:330px;pointer-events:none} #objs .done{color:#9be29b} #objs .done::after{content:' ✓'} #objs .bonus{color:var(--mute)} #objs .bonus.done{color:#e8cf7a} #objs .failed{text-decoration:line-through;opacity:.55}
 #companyP, #brief, #campBox, .cptip, #dRow, #retry, #cont{display:none}
   body[data-camp] #maps, body[data-camp] #conds, body[data-camp] #armiesBox, body[data-camp] #budgetBox, body[data-camp] #sideRow, body[data-camp] .tip, body[data-camp] #again, body[data-camp] #edit{display:none}
+  #withdraw{display:none} body[data-camp][data-phase=battle] #withdraw{display:block} #withdraw.ask{background:var(--red);color:#fff}
   body[data-camp] #retry, body[data-camp] #cont{display:block} body[data-camp=camp] #army{max-height:calc(100% - 96px)}
   body[data-camp=camp] #campBox, body[data-camp=deploy] .tip.cptip{display:block} body[data-camp=deploy] #dRow{display:flex;margin-top:8px} body[data-camp][data-mode] #deployBox{display:none} body[data-camp=deploy][data-mode] #deployBox{display:block}
   body[data-camp=camp][data-phase=setup] #companyP, body[data-camp=brief][data-phase=setup] #brief{display:block}
@@ -147,7 +148,7 @@
 </style>
 </head>
 <body data-phase="setup">
-<div id="brand"><b>VOXEL FRONT</b><span>Tilt-shift RTS <i>v0.7.0</i></span></div>
+<div id="brand"><b>VOXEL FRONT</b><span>Tilt-shift RTS <i>v0.7.1</i></span></div>
 
 <aside id="army" class="panel">
   <div><h2>Battlefield</h2><div id="modes" class="seg" title="Battle: set out two armies. Skirmish: earn, build and fight. Campaign: The Long Week, eight missions with one company"></div><div id="maps" class="seg"></div><div id="conds" class="seg" title="Conditions (L)"></div><div id="diffs" class="seg" title="How good the red commander is"></div></div>
@@ -170,6 +171,7 @@
   <span class="n" id="n0">0</span><div id="sbar"><i id="sb0"></i><i id="sb1"></i></div><div id="sups"><b id="sup0"></b><b id="sup1"></b></div><span class="n" id="n1">0</span>
   <span id="clock">0:00</span>
   <button id="plans" title="Show the planned routes (P)">Plans</button>
+  <button id="withdraw" title="Give the mission up: a defeat, and the company goes back as it went in">Withdraw</button>
   <div id="speed"><button data-s="0">❚❚</button><button data-s=".5">½×</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></div>
 </div>
 <div id="feed"></div>
@@ -205,8 +207,8 @@
 
 <div id="boot"><div><b>VOXEL FRONT</b><span>Setting out the table</span></div></div>
 
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","./js/audio.js":"./js/audio.js?v=10","./js/buildings.js":"./js/buildings.js?v=10","./js/constants.js":"./js/constants.js?v=10","./js/fx.js":"./js/fx.js?v=10","./js/matter.js":"./js/matter.js?v=10","./js/physics.js":"./js/physics.js?v=10","./js/render.js":"./js/render.js?v=21","./js/state.js":"./js/state.js?v=10","./js/world.js":"./js/world.js?v=10","./js/rts/config.js":"./js/rts/config.js?v=8","./js/rts/models.js":"./js/rts/models.js?v=8","./js/rts/nav.js":"./js/rts/nav.js?v=8","./js/rts/map.js":"./js/rts/map.js?v=8","./js/rts/post.js":"./js/rts/post.js?v=8","./js/rts/camera.js":"./js/rts/camera.js?v=8","./js/rts/units.js":"./js/rts/units.js?v=8","./js/rts/ui.js":"./js/rts/ui.js?v=8","./js/rts/cover.js":"./js/rts/cover.js?v=8","./js/rts/sites.js":"./js/rts/sites.js?v=8","./js/rts/routes.js":"./js/rts/routes.js?v=8","./js/rts/routedraw.js":"./js/rts/routedraw.js?v=8","./js/rts/terrain.js":"./js/rts/terrain.js?v=8","./js/rts/select.js":"./js/rts/select.js?v=8","./js/rts/smoke.js":"./js/rts/smoke.js?v=8","./js/rts/conditions.js":"./js/rts/conditions.js?v=8","./js/rts/breach.js":"./js/rts/breach.js?v=8","./js/rts/spots.js":"./js/rts/spots.js?v=8","./js/rts/cutaway.js":"./js/rts/cutaway.js?v=8","./js/rts/skirmish.js":"./js/rts/skirmish.js?v=8","./js/rts/bases.js":"./js/rts/bases.js?v=8","./js/rts/flags.js":"./js/rts/flags.js?v=8","./js/rts/footprint.js":"./js/rts/footprint.js?v=8","./js/rts/commander.js":"./js/rts/commander.js?v=8","./js/rts/campaign.js":"./js/rts/campaign.js?v=8","./js/rts/veteran.js":"./js/rts/veteran.js?v=8","./js/rts/objectives.js":"./js/rts/objectives.js?v=8","./js/rts/waves.js":"./js/rts/waves.js?v=8","./js/rts/wavemark.js":"./js/rts/wavemark.js?v=8","./js/rts/pennant.js":"./js/rts/pennant.js?v=8"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","./js/audio.js":"./js/audio.js?v=10","./js/buildings.js":"./js/buildings.js?v=10","./js/constants.js":"./js/constants.js?v=10","./js/fx.js":"./js/fx.js?v=10","./js/matter.js":"./js/matter.js?v=10","./js/physics.js":"./js/physics.js?v=10","./js/render.js":"./js/render.js?v=21","./js/state.js":"./js/state.js?v=10","./js/world.js":"./js/world.js?v=10","./js/rts/config.js":"./js/rts/config.js?v=8.1","./js/rts/models.js":"./js/rts/models.js?v=8.1","./js/rts/nav.js":"./js/rts/nav.js?v=8.1","./js/rts/map.js":"./js/rts/map.js?v=8.1","./js/rts/post.js":"./js/rts/post.js?v=8.1","./js/rts/camera.js":"./js/rts/camera.js?v=8.1","./js/rts/units.js":"./js/rts/units.js?v=8.1","./js/rts/ui.js":"./js/rts/ui.js?v=8.1","./js/rts/cover.js":"./js/rts/cover.js?v=8.1","./js/rts/sites.js":"./js/rts/sites.js?v=8.1","./js/rts/routes.js":"./js/rts/routes.js?v=8.1","./js/rts/routedraw.js":"./js/rts/routedraw.js?v=8.1","./js/rts/terrain.js":"./js/rts/terrain.js?v=8.1","./js/rts/select.js":"./js/rts/select.js?v=8.1","./js/rts/smoke.js":"./js/rts/smoke.js?v=8.1","./js/rts/conditions.js":"./js/rts/conditions.js?v=8.1","./js/rts/breach.js":"./js/rts/breach.js?v=8.1","./js/rts/spots.js":"./js/rts/spots.js?v=8.1","./js/rts/cutaway.js":"./js/rts/cutaway.js?v=8.1","./js/rts/skirmish.js":"./js/rts/skirmish.js?v=8.1","./js/rts/bases.js":"./js/rts/bases.js?v=8.1","./js/rts/flags.js":"./js/rts/flags.js?v=8.1","./js/rts/footprint.js":"./js/rts/footprint.js?v=8.1","./js/rts/commander.js":"./js/rts/commander.js?v=8.1","./js/rts/campaign.js":"./js/rts/campaign.js?v=8.1","./js/rts/veteran.js":"./js/rts/veteran.js?v=8.1","./js/rts/objectives.js":"./js/rts/objectives.js?v=8.1","./js/rts/waves.js":"./js/rts/waves.js?v=8.1","./js/rts/wavemark.js":"./js/rts/wavemark.js?v=8.1","./js/rts/pennant.js":"./js/rts/pennant.js?v=8.1"}}</script>
 <!-- Every module address carries a version tag. The engine's tags match index.html; the battle simulator's (js/rts/) move together when any of its files change. -->
-<script type="module" src="./js/rts/main.js?v=8"></script>
+<script type="module" src="./js/rts/main.js?v=8.1"></script>
 </body>
 </html>
