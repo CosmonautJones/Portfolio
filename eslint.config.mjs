@@ -21,6 +21,7 @@ const eslintConfig = [
       ".claude/**",
       "public/pad-7/**",
       "public/starwake/**",
+      "public/voxel-front/vendor/three/**",
     ],
   },
   {
